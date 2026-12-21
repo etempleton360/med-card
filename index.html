@@ -824,7 +824,7 @@ const WIZ = [
   {m:"m-camera", say:"Say cheese! 📸 A photo helps paramedics know the card is yours. Totally optional.", body:()=>`
     <div class="wz-photo"><label class="avatar big">${PHOTOS["profile:face"]?`<img src="${PHOTOS["profile:face"]}" alt="Your photo">`:`<span>${ic("camera",36)}<br>Tap to add</span>`}<input type="file" accept="image/*" data-pfp hidden></label>
     ${PHOTOS["profile:face"]?`<button class="link-btn" data-act="rmpfp">Remove photo</button>`:""}</div>`, next:()=>PHOTOS["profile:face"]?"Looks great!":"Skip for now"},
-  {m:"m-point", say:"This one's important! ⚠️ Any allergies to meds, foods or anything else? Tap how bad the reaction is. Responders look here first.", body:()=>allergyEditor()},
+  {m:"m-alert", say:"This one's important! ⚠️ Any allergies to meds, foods or anything else? Tap how bad the reaction is. Responders look here first.", body:()=>allergyEditor()},
   {m:"m-thumbs", say:"Now your meds 💊 Just the name and when you take them. You can add details later.", body:()=>`
     ${activeMeds().length ? `<div class="wz-meds">${activeMeds().map(m=>`<div class="wz-med" style="--mc:${esc(m.color)}"><span><b>${esc(m.name)}</b>${m.dose?" · "+esc(m.dose):""}${m.times.length?" · "+m.times.map(k=>(TIMES.find(t=>t.k===k)||{}).l).join(", "):""}</span><button class="link-btn" data-act="wzrmmed" data-id="${esc(m.id)}">Remove</button></div>`).join("")}</div>`:""}
     <div class="wz-add">
@@ -833,7 +833,7 @@ const WIZ = [
       <div class="timepick">${TIMES.map(t=>`<label class="tchip"><input type="checkbox" name="wzt" value="${t.k}"><span>${ic(t.i)}${t.l}</span></label>`).join("")}</div>
       <button class="btn teal block" data-act="wzaddmed" style="margin-top:10px">＋ Add this med</button>
     </div>`},
-  {m:"m-call", say:"Who should we call in an emergency? 📞 This shows right on your card.", body:()=>{ const c = state.profile.contacts[0]; return `
+  {m:"m-hug", say:"Who should we call in an emergency? 📞 This shows right on your card.", body:()=>{ const c = state.profile.contacts[0]; return `
     <div class="grid2"><div class="field"><label>Name</label><input data-c="0.name" value="${esc(c.name)}" placeholder="Sam Rivera"></div>
     <div class="field"><label>Relationship</label><input data-c="0.relation" value="${esc(c.relation)}" placeholder="Spouse, Mom…"></div></div>
     ${phoneField("contacts.0","Phone")}`; }, enter:()=>{ if(!state.profile.contacts.length) state.profile.contacts.push({name:"",relation:"",phone:"",cc:state.profile.country}); }},
@@ -908,11 +908,11 @@ window.addEventListener("appinstalled", ()=>{ deferredInstall = null; toast("Ins
 function alertsHTML(){
   let out = installHTML();
   const low = lowMeds();
-  if(low.length) out += `<div class="alert amber">${ic("bottle",26)}<div><b>Running low</b><br>${low.map(m=>{ const d=daysLeft(m), ph=pharmacyOf(m); return `<div class="low-row"><span>${esc(m.name)} — ${d<=0?"out now":d===1?"1 day left":d+" days left"}</span>${ph&&ph.phone?`<a class="mini-call" href="${esc(telHref(ph))}">📞 Call ${esc(ph.name||"pharmacy")}</a>`:""}</div>`; }).join("")}<div class="muted" style="font-size:13px;margin-top:4px">After you refill, update the pill count on the med.</div></div></div>`;
+  if(low.length) out += `<div class="alert amber"><img class="alert-mascot" src="img/m-refill.webp" alt=""><div><b>Running low</b><br>${low.map(m=>{ const d=daysLeft(m), ph=pharmacyOf(m); return `<div class="low-row"><span>${esc(m.name)} — ${d<=0?"out now":d===1?"1 day left":d+" days left"}</span>${ph&&ph.phone?`<a class="mini-call" href="${esc(telHref(ph))}">📞 Call ${esc(ph.name||"pharmacy")}</a>`:""}</div>`; }).join("")}<div class="muted" style="font-size:13px;margin-top:4px">After you refill, update the pill count on the med.</div></div></div>`;
   const snooze = (()=>{ try{ return localStorage.getItem("medcard.backupSnooze"); }catch(e){ return null; } })();
   const since = state.lastBackup ? daysSince(todayKey(new Date(state.lastBackup))) : (state.reviewed ? daysSince(todayKey(new Date(state.reviewed))) : 0);
   if((state.profile.name || state.meds.length) && since >= (state.lastBackup ? 30 : 7) && !(snooze && daysSince(snooze) < 7)){
-    out += `<div class="alert amber">${ic("backup",24)}<div style="flex:1"><b>Time for a backup</b><br><span style="font-size:14px">${state.lastBackup ? "Your last backup was "+since+" days ago." : "You haven't saved a backup yet."} If you lose or replace your phone, a backup brings everything back.</span>
+    out += `<div class="alert amber"><img class="alert-mascot" src="img/m-backup.webp" alt=""><div style="flex:1"><b>Time for a backup</b><br><span style="font-size:14px">${state.lastBackup ? "Your last backup was "+since+" days ago." : "You haven't saved a backup yet."} If you lose or replace your phone, a backup brings everything back.</span>
       <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn small amber" data-act="export">Save backup</button><button class="btn small soft" data-act="backuplater">Later</button></div></div></div>`;
   }
   if(state.reviewed && daysSince(todayKey(new Date(state.reviewed))) >= 90 && state.meds.length){

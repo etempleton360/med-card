@@ -1,6 +1,6 @@
 // Offline support for My Med Card.
 // Bump the version when you change files so phones pick up the update.
-const CACHE = "medcard-v20";
+const CACHE = "medcard-v21";
 const ASSETS = [
   "./",
   "./index.html",
@@ -29,6 +29,10 @@ const ASSETS = [
   "./img/m-call.webp",
   "./img/m-camera.webp",
   "./img/m-point.webp",
+  "./img/m-alert.webp",
+  "./img/m-hug.webp",
+  "./img/m-backup.webp",
+  "./img/m-refill.webp",
   "./img/i-doctor.webp",
   "./img/i-pharmacy.webp",
   "./img/i-team.webp",
