@@ -269,6 +269,13 @@ details.past summary{cursor:pointer;font-weight:800;color:var(--muted);margin:14
 .dose.taken .when{color:var(--c-teal);font-weight:700}
 .clocks{display:grid;gap:8px;margin-top:10px}.clock{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}.clock[hidden]{display:none}.clock input{width:auto;padding:8px}.clock .ic{width:20px;height:20px;margin-right:4px}
 .clk{color:var(--c-violet);font-weight:800}
+.subtabs{margin:0 0 14px}.subtabs button.on{background:var(--c-coral)}
+.care{margin-top:8px;display:grid;gap:6px}
+.care-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--label)}.care-line>span{flex:1;min-width:0}
+.mini-call{flex:none;text-decoration:none;font-weight:700;font-size:13px;color:#fff;background:var(--c-teal);border-radius:999px;padding:6px 11px;min-height:32px;display:inline-flex;align-items:center}
+.low-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}
+.uses{font-size:13.5px;color:var(--label);margin:-2px 0 10px}
+a.btn.small{text-decoration:none}
 .tag.t-days{background:color-mix(in srgb,var(--c-blue) 14%,transparent)}
 .qr{background:#fff;padding:8px;border-radius:12px;width:min(260px,100%);margin:4px auto 0}
 .qr svg{display:block;width:100%;height:auto}
@@ -348,7 +355,7 @@ const BLOOD = ["","A+","A-","B+","B-","AB+","AB-","O+","O-","Unknown"];
 function blank(){
   return {
     profile:{name:"",dob:"",bloodType:"",organDonor:false,allergies:[],noAllergies:false,conditions:[],
-      country:guessCountry(),contacts:[],doctor:{name:"",phone:"",cc:""},pharmacy:{name:"",phone:"",cc:""},insurance:{plan:"",phone:"",cc:""},notes:""},
+      country:guessCountry(),contacts:[],doctors:[],pharmacies:[],insurance:{plan:"",phone:"",cc:""},notes:""},
     meds:[], updated:null, reviewed:null, log:{}
   };
 }
@@ -363,15 +370,21 @@ function normalize(d){
   const b = blank();
   if(!d || typeof d!=="object") return b;
   const p = Object.assign({}, b.profile, d.profile||{});
-  p.doctor = Object.assign({}, b.profile.doctor, (d.profile||{}).doctor||{});
-  p.pharmacy = Object.assign({}, b.profile.pharmacy, (d.profile||{}).pharmacy||{});
+  if(!Array.isArray(p.doctors)) p.doctors = [];
+  if(!Array.isArray(p.pharmacies)) p.pharmacies = [];
+  if(p.doctor && (p.doctor.name||p.doctor.phone) && !p.doctors.length) p.doctors.push({name:p.doctor.name, specialty:"Primary care", phone:p.doctor.phone, cc:p.doctor.cc});
+  if(p.pharmacy && (p.pharmacy.name||p.pharmacy.phone) && !p.pharmacies.length) p.pharmacies.push({name:p.pharmacy.name, phone:p.pharmacy.phone, cc:p.pharmacy.cc});
+  delete p.doctor; delete p.pharmacy;
+  p.doctors = p.doctors.map(x=>Object.assign({id:uid(),name:"",specialty:"",phone:"",cc:"",notes:""}, x));
+  p.pharmacies = p.pharmacies.map(x=>Object.assign({id:uid(),name:"",phone:"",cc:"",notes:""}, x));
   p.insurance = Object.assign({}, b.profile.insurance, (d.profile||{}).insurance||{});
   ["allergies","conditions","contacts"].forEach(k=>{ if(!Array.isArray(p[k])) p[k]=[]; });
   if(!CC[p.country]) p.country = guessCountry();
-  [p.doctor, p.pharmacy, p.insurance, ...p.contacts].forEach(o=>fixPhone(o, p.country));
+  [...p.doctors, ...p.pharmacies, p.insurance, ...p.contacts].forEach(o=>fixPhone(o, p.country));
   const meds = Array.isArray(d.meds) ? d.meds.map(m=>Object.assign(
-    {id:uid(),name:"",dose:"",freq:"",times:[],reason:"",prescriber:"",start:"",color:COLORS[0],active:true,pillsLeft:"",perDay:"",countDate:"",days:[],clock:{}}, m,
+    {id:uid(),name:"",dose:"",freq:"",times:[],reason:"",prescriber:"",start:"",color:COLORS[0],active:true,pillsLeft:"",perDay:"",countDate:"",days:[],clock:{},prescriberId:"",pharmacyId:""}, m,
     {times:Array.isArray(m.times)?m.times:[], days:Array.isArray(m.days)?m.days.map(Number).filter(n=>n>=0&&n<7):[], clock:(m.clock&&typeof m.clock==="object")?m.clock:{}})) : [];
+  meds.forEach(m=>{ if(!m.prescriberId && m.prescriber){ const doc = p.doctors.find(x=>x.name.trim().toLowerCase()===m.prescriber.trim().toLowerCase()); if(doc) m.prescriberId = doc.id; } });
   const log = (d.log && typeof d.log==="object" && !Array.isArray(d.log)) ? d.log : {};
   return {profile:p, meds, updated:d.updated||null, reviewed:d.reviewed||d.updated||null, log};
 }
@@ -421,6 +434,9 @@ function pillsNow(m){
   return Math.max(0, Math.round((+m.pillsLeft - avgPerDay(m)*daysSince(m.countDate)) * 10) / 10);
 }
 function daysLeft(m){ const n = pillsNow(m); return n==null ? null : Math.floor(n / avgPerDay(m)); }
+function doctorOf(m){ return state.profile.doctors.find(d=>d.id===m.prescriberId) || null; }
+function pharmacyOf(m){ const ps = state.profile.pharmacies; return ps.find(x=>x.id===m.pharmacyId) || (ps.length===1 && !m.pharmacyId ? ps[0] : null); }
+function prescriberName(m){ const d = doctorOf(m); return d ? d.name : (m.prescriber||""); }
 function lowMeds(){ return activeMeds().filter(m=>{ const d = daysLeft(m); return d!==null && d<=7; }); }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -527,7 +543,7 @@ function backHTML(limit){
     ${meds.length ? `<ul class="c-meds">${shown.map(m=>`<li><span class="dot" style="background:${esc(m.color)}"></span><span class="t"><b>${esc(m.name)}</b>${medLine(m)?" "+esc(medLine(m)):""}</span></li>`).join("")}</ul>
       ${extra>0 ? `<div class="more">+ ${extra} more on full list</div>`:""}`
       : `<p style="font-size:13px;margin:10px 0 0;opacity:.75">No medications added yet.</p>`}
-    <div class="c-foot">${p.pharmacy.name ? "Pharmacy: "+esc(p.pharmacy.name)+(p.pharmacy.phone?" "+esc(fmtFull(p.pharmacy)):"") : esc(updatedText())}</div>
+    <div class="c-foot">${p.pharmacies[0]&&p.pharmacies[0].name ? "Pharmacy: "+esc(p.pharmacies[0].name)+(p.pharmacies[0].phone?" "+esc(fmtFull(p.pharmacies[0])):"") : esc(updatedText())}</div>
   </div>`;
 }
 
@@ -571,7 +587,7 @@ function renderCard(){
 function alertsHTML(){
   let out = "";
   const low = lowMeds();
-  if(low.length) out += `<div class="alert amber">${ic("pill",22)}<div><b>Running low</b><br>${low.map(m=>{ const d=daysLeft(m); return esc(m.name)+" — "+(d<=0?"out now":d===1?"1 day left":d+" days left"); }).join("<br>")}<div class="muted" style="font-size:13px;margin-top:2px">Call your pharmacy to refill, then update the pill count.</div></div></div>`;
+  if(low.length) out += `<div class="alert amber">${ic("pill",22)}<div><b>Running low</b><br>${low.map(m=>{ const d=daysLeft(m), ph=pharmacyOf(m); return `<div class="low-row"><span>${esc(m.name)} — ${d<=0?"out now":d===1?"1 day left":d+" days left"}</span>${ph&&ph.phone?`<a class="mini-call" href="${esc(telHref(ph))}">📞 Call ${esc(ph.name||"pharmacy")}</a>`:""}</div>`; }).join("")}<div class="muted" style="font-size:13px;margin-top:4px">After you refill, update the pill count on the med.</div></div></div>`;
   if(state.reviewed && daysSince(todayKey(new Date(state.reviewed))) >= 90 && state.meds.length){
     out += `<div class="alert violet">${ic("calendar",22)}<div><b>Is your list still right?</b><br><span style="font-size:14px">It's been a few months since you checked. Any new meds, stopped meds or new allergies?</span>
       <div class="row" style="margin-top:8px"><button class="btn small teal" data-act="reviewed">Yes, it's right</button><button class="btn small soft" data-go="meds">Review meds</button></div></div></div>`;
@@ -657,8 +673,17 @@ function medItem(m){
       ${medLine(m) ? `<div class="med-sub">${esc(medLine(m))}</div>`:""}
       ${m.reason ? `<div class="med-sub">For: ${esc(m.reason)}</div>`:""}
       ${(()=>{ const d = m.active ? daysLeft(m) : null; if(d===null) return ""; const cls = d<=3?"refill red":d<=7?"refill amber":"refill"; return `<div class="${cls}">${d<=0?"Out of pills: time to refill":"About "+d+" day"+(d===1?"":"s")+" left ("+pillsNow(m)+" pills)"}</div>`; })()}
-      ${(times.length||m.prescriber||!everyDay(m)) ? `<div class="tags">${!everyDay(m)?`<span class="tag t-days">${ic("calendar")}${esc(daysText(m))}</span>`:""}${times.map(t=>`<span class="tag t-${t.k}">${ic(t.i)}${t.l}${m.clock[t.k]?" · "+esc(fmtClock(m.clock[t.k])):""}</span>`).join("")}${m.prescriber?`<span class="tag">👩‍⚕️ ${esc(m.prescriber)}</span>`:""}</div>`:""}
+      ${(times.length||!everyDay(m)) ? `<div class="tags">${!everyDay(m)?`<span class="tag t-days">${ic("calendar")}${esc(daysText(m))}</span>`:""}${times.map(t=>`<span class="tag t-${t.k}">${ic(t.i)}${t.l}${m.clock[t.k]?" · "+esc(fmtClock(m.clock[t.k])):""}</span>`).join("")}</div>`:""}
+      ${careRow(m)}
     </div>
+  </div>`;
+}
+function careRow(m){
+  const ph = pharmacyOf(m), doc = doctorOf(m), pn = prescriberName(m);
+  if(!ph && !pn) return "";
+  return `<div class="care">
+    ${ph ? `<div class="care-line"><span>🏪 Filled at <b>${esc(ph.name||"pharmacy")}</b></span>${ph.phone?`<a class="mini-call" href="${esc(telHref(ph))}">📞 Pharmacy</a>`:""}</div>`:""}
+    ${pn ? `<div class="care-line"><span>👩‍⚕️ Prescribed by <b>${esc(pn)}</b></span>${doc&&doc.phone?`<a class="mini-call" href="${esc(telHref(doc))}">📞 Office</a>`:""}</div>`:""}
   </div>`;
 }
 function renderMeds(){
@@ -672,6 +697,49 @@ function renderMeds(){
   `;
 }
 
+/* ----- Care team (sub tab of About Me) ----- */
+function careTeamHTML(){
+  const p = state.profile;
+  const usedBy = (key, id) => activeMeds().filter(m=> key==="doc" ? m.prescriberId===id : (pharmacyOf(m)||{}).id===id).map(m=>m.name);
+  return `
+    <p class="sub" style="margin-top:4px">Add your doctors and pharmacies once. Then link each med to who prescribes it and who fills it, so calling is one tap.</p>
+    <div class="panel" style="--c:var(--c-amber)"><h3>${ic("calendar")}My doctors</h3>
+      ${p.doctors.map((d,i)=>{ const rx = usedBy("doc", d.id); return `<div class="contact">
+        <div class="contact-head">${esc(d.name||"New doctor")}<button class="link-btn" data-act="rmdoc" data-i="${i}">Remove</button></div>
+        <div class="grid2">
+          <div class="field"><label>Name</label><input data-p="doctors.${i}.name" value="${esc(d.name)}" placeholder="Dr. Lee"></div>
+          <div class="field"><label>Specialty</label><input data-p="doctors.${i}.specialty" value="${esc(d.specialty)}" placeholder="Primary care" list="specList"></div>
+        </div>
+        ${phoneField("doctors."+i,"Office phone")}
+        <div class="field"><label>Office address or notes</label><input data-p="doctors.${i}.notes" value="${esc(d.notes)}" placeholder="123 Main St · Mon–Fri 8–5"></div>
+        ${rx.length?`<p class="uses">💊 Prescribes: ${esc(rx.join(", "))}</p>`:""}
+        ${d.phone?`<a class="btn small teal" href="${esc(telHref(d))}">📞 Call office · ${esc(fmtFull(d))}</a>`:""}
+      </div>`; }).join("")}
+      <datalist id="specList"><option>Primary care</option><option>Cardiology</option><option>Endocrinology</option><option>Psychiatry</option><option>Pulmonology</option><option>Neurology</option><option>Dermatology</option><option>OB/GYN</option><option>Pediatrics</option><option>Rheumatology</option><option>Gastroenterology</option><option>VA clinic</option></datalist>
+      <button class="btn soft block" data-act="adddoc">＋ Add a doctor</button>
+    </div>
+
+    <div class="panel" style="--c:var(--c-teal)"><h3>${ic("pill")}My pharmacies</h3>
+      ${p.pharmacies.map((x,i)=>{ const f = usedBy("ph", x.id); return `<div class="contact">
+        <div class="contact-head">${esc(x.name||"New pharmacy")}<button class="link-btn" data-act="rmph" data-i="${i}">Remove</button></div>
+        <div class="field"><label>Name</label><input data-p="pharmacies.${i}.name" value="${esc(x.name)}" placeholder="CVS on Broad St"></div>
+        ${phoneField("pharmacies."+i,"Pharmacy phone")}
+        <div class="field"><label>Address or hours</label><input data-p="pharmacies.${i}.notes" value="${esc(x.notes)}" placeholder="Open until 9 PM · drive-thru"></div>
+        ${f.length?`<p class="uses">💊 Fills: ${esc(f.join(", "))}</p>`:""}
+        ${x.phone?`<a class="btn small teal" href="${esc(telHref(x))}">📞 Call pharmacy · ${esc(fmtFull(x))}</a>`:""}
+      </div>`; }).join("")}
+      <button class="btn soft block" data-act="addph">＋ Add a pharmacy</button>
+      ${p.pharmacies.length===1?`<p class="muted" style="font-size:13px;margin:8px 0 0">With one pharmacy, all your meds are filled there automatically.</p>`:""}
+    </div>
+
+    <div class="panel" style="--c:var(--c-blue)"><h3>${ic("lock")}Insurance</h3>
+      <div class="field"><label>Plan name</label><input data-p="insurance.plan" value="${esc(p.insurance.plan)}" placeholder="e.g. Blue Cross PPO, Medicare, TRICARE"></div>
+      ${phoneField("insurance","Member services phone")}
+      <p class="muted" style="font-size:13px;margin:-4px 0 0">For your safety, keep your member ID on your physical insurance card, not here.</p>
+    </div>
+    <button class="btn teal block" data-go="meds">Link my meds →</button>`;
+}
+
 /* ----- About Me tab ----- */
 function chipField(key, label, ph, mint){
   const list = state.profile[key];
@@ -680,11 +748,14 @@ function chipField(key, label, ph, mint){
     <div class="row"><input id="chip-${key}" data-chip="${key}" placeholder="${esc(ph)}" autocomplete="off"><button class="btn small" data-act="addchip" data-key="${key}">Add</button></div>
   </div>`;
 }
+let meTab = "info";
 function renderMe(){
   const p = state.profile;
-  $("#tab-me").innerHTML = `
-    <div class="mascot-head"><img src="img/m-clipboard.webp" alt=""><div><h2>About me</h2>
+  const head = `<div class="mascot-head"><img src="img/m-clipboard.webp" alt=""><div><h2>About me</h2>
     <p class="sub">Everything saves automatically, only on this device.</p></div></div>
+    <div class="seg subtabs" role="tablist"><button role="tab" data-act="metab" data-t="info" class="${meTab==="info"?"on":""}" aria-selected="${meTab==="info"}">My info</button><button role="tab" data-act="metab" data-t="care" class="${meTab==="care"?"on":""}" aria-selected="${meTab==="care"}">Care team</button></div>`;
+  if(meTab==="care"){ $("#tab-me").innerHTML = head + careTeamHTML(); return; }
+  $("#tab-me").innerHTML = head + `
 
     <div class="panel" style="--c:var(--c-blue)"><h3>${ic("heart")}Basics</h3>
       <div class="field"><label for="f-name">Full name</label><input id="f-name" data-p="name" value="${esc(p.name)}" autocomplete="name"></div>
@@ -717,20 +788,7 @@ function renderMe(){
       <button class="btn soft block" data-act="addcontact">＋ Add emergency contact</button>
     </div>
 
-    <div class="panel" style="--c:var(--c-amber)"><h3>${ic("calendar")}Doctor & pharmacy</h3>
-      <div class="grid2">
-      </div>
-      <div class="field"><label>Doctor</label><input data-p="doctor.name" value="${esc(p.doctor.name)}"></div>
-      ${phoneField("doctor","Doctor phone")}
-      <div class="field"><label>Pharmacy</label><input data-p="pharmacy.name" value="${esc(p.pharmacy.name)}"></div>
-      ${phoneField("pharmacy","Pharmacy phone")}
-    </div>
-
-    <div class="panel" style="--c:var(--c-blue)"><h3>${ic("lock")}Insurance</h3>
-      <div class="field"><label>Plan name</label><input data-p="insurance.plan" value="${esc(p.insurance.plan)}" placeholder="e.g. Blue Cross PPO, Medicare, TRICARE"></div>
-      ${phoneField("insurance","Member services phone")}
-      <p class="muted" style="font-size:13px;margin:-4px 0 0">For your safety, keep your member ID on your physical insurance card, not here.</p>
-    </div>
+    <button class="btn soft block" data-act="metab" data-t="care" style="margin-bottom:14px">${ic("calendar")}Doctors, pharmacies &amp; insurance →</button>
 
     <div class="panel" style="--c:var(--c-coral)"><h3>📝 Other notes</h3>
       <div class="field" style="margin:0"><textarea data-p="notes" placeholder="Pacemaker, implants, language, special instructions…">${esc(p.notes)}</textarea></div>
@@ -784,6 +842,7 @@ function renderMore(){
 function openMedModal(id){
   const m = id ? state.meds.find(x=>x.id===id) : {id:null,name:"",dose:"",freq:"",times:[],reason:"",prescriber:"",start:"",color:COLORS[state.meds.length%COLORS.length],active:true,days:[],clock:{}};
   if(!m) return;
+  if(!m.prescriberId && m.prescriber){ const d = state.profile.doctors.find(x=>x.name.trim().toLowerCase()===m.prescriber.trim().toLowerCase()); if(d) m.prescriberId = d.id; }
   const modal = $("#modal");
   modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mtitle">
     <div class="sheet-head"><h3 id="mtitle">${id?"Edit":"Add"} medication</h3><button class="x" data-act="close" aria-label="Close">×</button></div>
@@ -803,7 +862,11 @@ function openMedModal(id){
       </div>
       <div class="field"><label for="m-reason">What it's for</label><input id="m-reason" name="reason" value="${esc(m.reason)}" placeholder="e.g. Blood pressure"></div>
       <div class="grid2">
-        <div class="field"><label for="m-pres">Prescribed by</label><input id="m-pres" name="prescriber" value="${esc(m.prescriber)}"></div>
+        <div class="field"><label for="m-pres">Prescribed by</label><select id="m-pres" name="prescriberId"><option value="">Not set</option>${state.profile.doctors.map(d=>`<option value="${esc(d.id)}" ${m.prescriberId===d.id?"selected":""}>${esc(d.name||"Unnamed doctor")}</option>`).join("")}${!m.prescriberId&&m.prescriber?`<option value="__text" selected>${esc(m.prescriber)}</option>`:""}</select></div>
+        <div class="field"><label for="m-ph">Filled at</label><select id="m-ph" name="pharmacyId"><option value="">${state.profile.pharmacies.length===1?"Default ("+esc(state.profile.pharmacies[0].name||"my pharmacy")+")":"Not set"}</option>${state.profile.pharmacies.map(x=>`<option value="${esc(x.id)}" ${m.pharmacyId===x.id?"selected":""}>${esc(x.name||"Unnamed pharmacy")}</option>`).join("")}</select></div>
+      </div>
+      ${!state.profile.doctors.length||!state.profile.pharmacies.length?`<p class="muted" style="font-size:13px;margin:-4px 0 12px">Add doctors and pharmacies in About Me → Care team to pick them here.</p>`:""}
+      <div class="grid2">
         <div class="field"><label for="m-start">Started</label><input id="m-start" type="date" name="start" value="${esc(m.start)}"></div>
       </div>
       <div class="field"><label>Color tag</label><div class="colors">${COLORS.map(c=>`<label class="cdot"><input type="radio" name="color" value="${c}" ${m.color===c?"checked":""}><span style="background:${c}"></span></label>`).join("")}</div></div>
@@ -834,10 +897,13 @@ function openMedModal(id){
     const fd = new FormData(e.target);
     const data = {
       name:(fd.get("name")||"").trim(), dose:(fd.get("dose")||"").trim(), freq:(fd.get("freq")||"").trim(),
-      times:fd.getAll("times"), reason:(fd.get("reason")||"").trim(), prescriber:(fd.get("prescriber")||"").trim(),
+      times:fd.getAll("times"), reason:(fd.get("reason")||"").trim(), prescriberId:"", prescriber:m.prescriber||"", pharmacyId:fd.get("pharmacyId")||"",
       start:fd.get("start")||"", color:fd.get("color")||COLORS[0], active:fd.get("active")==="on",
       perDay:(fd.get("perDay")||"").trim()
     };
+    const pid = fd.get("prescriberId")||"";
+    if(pid==="__text"){ data.prescriberId=""; data.prescriber=m.prescriber; }
+    else { data.prescriberId = pid; const doc = state.profile.doctors.find(d=>d.id===pid); data.prescriber = doc ? doc.name : ""; }
     const dd = fd.getAll("days").map(Number);
     data.days = (dd.length===0 || dd.length===7) ? [] : dd.sort((a,b)=>a-b);
     data.clock = {}; data.times.forEach(k=>{ const v = fd.get("clock_"+k); if(v) data.clock[k] = v; });
@@ -864,9 +930,9 @@ function openER(){
     ${p.conditions.length?`<div class="er-box er-plain"><h4>Conditions</h4><ul>${p.conditions.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></div>`:""}
     <div class="er-box er-plain"><h4>Medications (${meds.length})</h4>${meds.length?`<ul>${meds.map(m=>`<li><b>${esc(m.name)}</b>${medLine(m)?" — "+esc(medLine(m)):""}${!everyDay(m)?" · "+esc(daysText(m)):""}${m.reason?` <span class="muted">(${esc(m.reason)})</span>`:""}</li>`).join("")}</ul>`:"None listed"}</div>
     ${p.contacts.length?`<div class="er-box er-plain"><h4>Emergency contacts</h4>${p.contacts.map(c=>`<div class="call"><span><b>${esc(c.name)}</b>${c.relation?" · "+esc(c.relation):""}<br>${esc(fmtFull(c))}</span>${c.phone?`<a href="${esc(telHref(c))}">📞 Call</a>`:""}</div>`).join("")}</div>`:""}
-    ${(p.doctor.name||p.pharmacy.name||p.insurance.plan)?`<div class="er-box er-plain"><h4>Doctor, pharmacy & insurance</h4>
-      ${p.doctor.name?`<div class="call"><span><b>Doctor</b> ${esc(p.doctor.name)}<br>${esc(fmtFull(p.doctor))}</span>${p.doctor.phone?`<a href="${esc(telHref(p.doctor))}">📞 Call</a>`:""}</div>`:""}
-      ${p.pharmacy.name?`<div class="call"><span><b>Pharmacy</b> ${esc(p.pharmacy.name)}<br>${esc(fmtFull(p.pharmacy))}</span>${p.pharmacy.phone?`<a href="${esc(telHref(p.pharmacy))}">📞 Call</a>`:""}</div>`:""}
+    ${(p.doctors.length||p.pharmacies.length||p.insurance.plan)?`<div class="er-box er-plain"><h4>Doctors, pharmacy & insurance</h4>
+      ${p.doctors.filter(d=>d.name).map(d=>`<div class="call"><span><b>${esc(d.name)}</b>${d.specialty?" · "+esc(d.specialty):""}<br>${esc(fmtFull(d))}</span>${d.phone?`<a href="${esc(telHref(d))}">📞 Call</a>`:""}</div>`).join("")}
+      ${p.pharmacies.filter(x=>x.name).map(x=>`<div class="call"><span><b>Pharmacy</b> ${esc(x.name)}<br>${esc(fmtFull(x))}</span>${x.phone?`<a href="${esc(telHref(x))}">📞 Call</a>`:""}</div>`).join("")}
       ${p.insurance.plan?`<div class="call"><span><b>Insurance</b> ${esc(p.insurance.plan)}<br>${esc(fmtFull(p.insurance))}</span>${p.insurance.phone?`<a href="${esc(telHref(p.insurance))}">📞 Call</a>`:""}</div>`:""}
     </div>`:""}
     ${p.notes?`<div class="er-box er-plain"><h4>Notes</h4>${esc(p.notes).replace(/\n/g,"<br>")}</div>`:""}
@@ -902,7 +968,7 @@ function doPrint(){
     <h2>Full medication list — ${esc(p.name||"")}</h2>
     <p class="print-note">${esc(updatedText())} · Allergies: ${esc(allergyText())}</p>
     <table class="print-list"><thead><tr><th>Medication</th><th>Dose</th><th>How often</th><th>For</th><th>Prescriber</th><th>Started</th></tr></thead>
-    <tbody>${meds.length ? meds.map(m=>`<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.dose)}</td><td>${esc(m.freq)}</td><td>${esc(m.reason)}</td><td>${esc(m.prescriber)}</td><td>${esc(fmtDate(m.start))}</td></tr>`).join("") : `<tr><td colspan="6">No medications listed</td></tr>`}</tbody></table>`;
+    <tbody>${meds.length ? meds.map(m=>`<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.dose)}</td><td>${esc(m.freq)}</td><td>${esc(m.reason)}</td><td>${esc(prescriberName(m))}</td><td>${esc(fmtDate(m.start))}</td></tr>`).join("") : `<tr><td colspan="6">No medications listed</td></tr>`}</tbody></table>`;
   window.print();
 }
 const SECTIONS = [
@@ -927,10 +993,10 @@ function summaryText(o){
   }
   if(o.conditions && p.conditions.length) L.push("", "Conditions: " + p.conditions.join(", "));
   if(o.contacts && p.contacts.length){ L.push("", "Emergency contacts:"); p.contacts.forEach(c=>L.push("• "+[c.name,c.relation,fmtFull(c)].filter(Boolean).join(" · "))); }
-  if(o.care && (p.doctor.name||p.pharmacy.name||p.insurance.plan)){
+  if(o.care && (p.doctors.length||p.pharmacies.length||p.insurance.plan)){
     L.push("");
-    if(p.doctor.name) L.push("Doctor: "+p.doctor.name+(p.doctor.phone?" "+fmtFull(p.doctor):""));
-    if(p.pharmacy.name) L.push("Pharmacy: "+p.pharmacy.name+(p.pharmacy.phone?" "+fmtFull(p.pharmacy):""));
+    p.doctors.filter(d=>d.name).forEach(d=>L.push("Doctor: "+d.name+(d.specialty?" ("+d.specialty+")":"")+(d.phone?" "+fmtFull(d):"")));
+    p.pharmacies.filter(x=>x.name).forEach(x=>L.push("Pharmacy: "+x.name+(x.phone?" "+fmtFull(x):"")));
     if(p.insurance.plan) L.push("Insurance: "+p.insurance.plan+(p.insurance.phone?" "+fmtFull(p.insurance):""));
   }
   if(o.notes && p.notes) L.push("", "Notes: " + p.notes);
@@ -1017,6 +1083,7 @@ document.addEventListener("click", e=>{
   if(tabBtn){ showTab(tabBtn.dataset.tab); return; }
   const go = e.target.closest("[data-go]");
   if(go){ showTab(go.dataset.go); return; }
+  if(e.target.closest("a[href^='tel:']")) return;
   const med = e.target.closest("[data-edit]");
   if(med){ openMedModal(med.dataset.edit); return; }
   if(e.target.id==="modal"){ closeModal(); return; }
@@ -1036,6 +1103,17 @@ document.addEventListener("click", e=>{
   else if(act==="addcontact"){ state.profile.contacts.push({name:"",relation:"",phone:"",cc:state.profile.country}); save(); renderMe(); }
   else if(act==="rmcontact"){ state.profile.contacts.splice(+b.dataset.i,1); save(); renderMe(); }
   else if(act==="theme"){ const t=b.dataset.t; try{ localStorage.setItem(THEME_KEY,t); }catch(_){} applyTheme(t); renderMore(); }
+  else if(act==="metab"){ meTab = b.dataset.t; renderMe(); window.scrollTo({top:0}); }
+  else if(act==="adddoc"){ state.profile.doctors.push({id:uid(),name:"",specialty:"",phone:"",cc:state.profile.country,notes:""}); save(); renderMe(); }
+  else if(act==="addph"){ state.profile.pharmacies.push({id:uid(),name:"",phone:"",cc:state.profile.country,notes:""}); save(); renderMe(); }
+  else if(act==="rmdoc"||act==="rmph"){
+    const list = act==="rmdoc" ? state.profile.doctors : state.profile.pharmacies, x = list[+b.dataset.i];
+    if(x) ask(`Remove ${x.name||"this "+(act==="rmdoc"?"doctor":"pharmacy")}? Any meds linked to it will be unlinked.`,"Remove",true).then(ok=>{
+      if(!ok) return; list.splice(+b.dataset.i,1);
+      state.meds.forEach(m=>{ if(m.prescriberId===x.id){ m.prescriberId=""; m.prescriber=""; } if(m.pharmacyId===x.id) m.pharmacyId=""; });
+      save(); renderMe();
+    });
+  }
   else if(act==="er") openER();
   else if(act==="dose"){
     const day = todayKey(); state.log[day] = state.log[day] || {};
@@ -1088,7 +1166,7 @@ function onField(e){
     shareSel[t.dataset.sec] = t.checked; refreshShare();
   } else if(t.dataset.country!==undefined && t.tagName==="SELECT"){
     const old = state.profile.country; state.profile.country = t.value;
-    [state.profile.doctor, state.profile.pharmacy, state.profile.insurance, ...state.profile.contacts].forEach(o=>{ if((o.cc===old || !CC[o.cc]) && !o.phone) o.cc = t.value; });
+    [...state.profile.doctors, ...state.profile.pharmacies, state.profile.insurance, ...state.profile.contacts].forEach(o=>{ if((o.cc===old || !CC[o.cc]) && !o.phone) o.cc = t.value; });
     save(); if(e.type==="change") renderMe();
   } else if(t.dataset.cc){
     const o = holder(t.dataset.cc); if(!o) return;
