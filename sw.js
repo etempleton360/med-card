@@ -1,9 +1,10 @@
 // Offline support for My Med Card.
 // Bump the version when you change files so phones pick up the update.
-const CACHE = "medcard-v9";
+const CACHE = "medcard-v10";
 const ASSETS = [
   "./",
   "./index.html",
+  "./qrcode.js",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
