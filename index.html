@@ -74,9 +74,20 @@ h2{font-size:22px;margin:10px 0 4px}
   box-shadow:0 12px 30px var(--shadow);
   -webkit-print-color-adjust:exact;print-color-adjust:exact;
 }
-.front{background:linear-gradient(180deg,var(--pink) 0 34px,var(--face1) 34px)}
+.flip,.print-cards,.sw{--b1:var(--c-blue);--b2:var(--c-teal);--f1:var(--face1);--f2:var(--face2);--fi:var(--ink)}
+.cs-teal{--b1:#0f9d8a;--b2:#0b6fa4}
+.cs-coral{--b1:#e0623f;--b2:#d98a0b}
+.cs-navy{--b1:#06111d;--b2:#06111d;--f1:#13243a;--f2:#13243a;--fi:#eef4fa}
+.cs-grad{--bandimg:linear-gradient(90deg,#0b6fa4,#0f9d8a 55%,#6b5fc7);--bandimg2:linear-gradient(90deg,#6b5fc7,#e0623f);--bodyimg:linear-gradient(140deg,#f3f8ff,#eefaf6 50%,#f6f1ff);--fi:#0f2537}
+.face{color:var(--fi)}
+.front{background:var(--bandimg,linear-gradient(var(--b1),var(--b1))) top left/100% 34px no-repeat,var(--bodyimg,linear-gradient(var(--f1),var(--f1)))}
+.c-photo{position:absolute;top:44px;right:14px;width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.18);z-index:1}
+.has-photo .c-name,.has-photo .c-meta{padding-right:66px}
+.face::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.6) 50%,transparent 62%);transform:translateX(-120%)}
+.flip.shine .face::before{animation:shine .8s ease forwards}
+@keyframes shine{to{transform:translateX(120%)}}
 .front .c-top{color:#fff}.front .c-top .c-label{opacity:.95}.front .c-name{margin-top:8px}
-.back{background:linear-gradient(180deg,var(--mint) 0 34px,var(--face2) 34px);transform:rotateY(180deg)}
+.back{background:var(--bandimg2,linear-gradient(var(--b2),var(--b2))) top left/100% 34px no-repeat,var(--bodyimg,linear-gradient(var(--f2),var(--f2)));transform:rotateY(180deg)}
 .back .c-top{color:#fff}.back .c-top .c-label{opacity:.95}
 .face{border:1px solid var(--line)}
 .c-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;letter-spacing:.08em;position:relative;z-index:1}
@@ -272,6 +283,67 @@ details.past summary{cursor:pointer;font-weight:800;color:var(--muted);margin:14
 .dose.taken .when{color:var(--c-teal);font-weight:700}
 .clocks{display:grid;gap:8px;margin-top:10px}.clock{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}.clock[hidden]{display:none}.clock input{width:auto;padding:8px}.clock .ic{width:20px;height:20px;margin-right:4px}
 .clk{color:var(--c-violet);font-weight:800}
+#splash{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#0b6fa4,#08537b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font:800 26px/1.2 system-ui,-apple-system,sans-serif;transition:opacity .45s ease}
+#splash.hide{opacity:0;pointer-events:none}
+#splash .sp-icon{width:84px;height:84px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#splash .sp-m{width:120px;height:auto;animation:bounce 1s ease-in-out infinite}
+#splash small{font-size:14px;font-weight:600;opacity:.8}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.hero{animation:float 4.5s ease-in-out infinite}
+.all-done img{animation:bounce .9s ease-in-out 3}
+.dose.just .check{animation:pop .4s cubic-bezier(.2,.9,.3,1.4)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:95;overflow:hidden}
+.confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+.today-top{display:flex;align-items:center;gap:14px}
+.ring-wrap{position:relative;width:86px;height:86px;flex:none}
+.ring{width:86px;height:86px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring-bg{stroke:var(--surface2)}
+.ring-fg{stroke:url(#ringGrad);stroke-linecap:round;transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1)}
+.ring-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.ring-txt b{font-size:20px}.ring-txt span{font-size:11px;color:var(--muted)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 6px}
+.wday{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border-radius:12px;cursor:pointer;color:var(--ink);font:inherit}
+.wday:disabled{cursor:default;opacity:.45}
+.wday.sel{background:color-mix(in srgb,var(--c-violet) 14%,transparent)}
+.wl{font-size:11px;font-weight:700;color:var(--muted)}
+.wn{font-size:12px;font-weight:700}
+.wc{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--line);background:var(--surface)}
+.wday.full .wc{background:var(--c-teal);border-color:var(--c-teal)}
+.wday.part .wc{background:conic-gradient(var(--c-teal) 0 50%,var(--surface) 50% 100%);border-color:var(--c-teal)}
+.wday.miss .wc{border-color:color-mix(in srgb,var(--c-red) 55%,transparent)}
+.wday.none .wc{border-style:dashed}
+.wday.is-today .wn{color:var(--c-violet)}
+.month-link{border:0;background:none;color:var(--c-violet);font-weight:700;cursor:pointer;padding:6px 0;font-size:14px}
+.viewing{display:flex;justify-content:space-between;align-items:center;gap:8px;background:color-mix(in srgb,var(--c-amber) 14%,transparent);border-radius:12px;padding:8px 12px;margin:0 0 12px;font-size:14px}
+.mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.mhead b{font-size:17px}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.mgrid .dow{font-size:11px;font-weight:700;color:var(--muted);padding-bottom:2px}
+.mday{aspect-ratio:1;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font-size:13px;font-weight:700;display:grid;place-items:center;cursor:pointer;color:var(--ink);font-family:inherit}
+.mday:disabled{cursor:default}
+.mday.full{background:var(--c-teal);border-color:var(--c-teal);color:#fff}
+.mday.part{background:color-mix(in srgb,var(--c-teal) 30%,var(--surface));border-color:var(--c-teal)}
+.mday.miss{background:color-mix(in srgb,var(--c-red) 13%,var(--surface));border-color:color-mix(in srgb,var(--c-red) 35%,transparent)}
+.mday.none,.mday.future{opacity:.5}
+.mday.is-today{outline:2.5px solid var(--c-violet);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-1px;border:1.5px solid var(--line)}
+.mstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}
+.mstats div{background:var(--surface2);border-radius:12px;padding:10px;text-align:center}
+.mstats b{display:block;font-size:22px;color:var(--c-teal)}
+.styles{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 14px;font-size:13px;color:var(--muted);font-weight:700}
+.sw{width:30px;height:30px;border-radius:50%;cursor:pointer;border:3px solid var(--surface);box-shadow:0 0 0 1.5px var(--line);background:var(--bandimg,linear-gradient(135deg,var(--b1) 50%,var(--b2) 50%))}
+.sw.on{box-shadow:0 0 0 3px var(--ink)}
+.pfp-row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.avatar{width:76px;height:76px;flex:none;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;text-align:center;overflow:hidden;cursor:pointer;background:var(--surface2);color:var(--muted);font-size:11px;font-weight:700;line-height:1.1}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.er-id{display:flex;align-items:center;gap:14px;margin:16px 0 2px}
+.er-id img{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #e6e1e6;flex:none}
+.er-id h1{margin:0!important}
 .alert-mascot{width:52px;height:auto;flex:none}
 .photo-tip{display:flex;align-items:center;gap:10px;font-size:13px;margin:8px 0 0}.photo-tip img{width:44px;height:auto;flex:none}
 .streak .ic{vertical-align:-3px}
@@ -322,6 +394,8 @@ a.btn.small{text-decoration:none}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img class="sp-icon" src="icons/icon-192.png" alt=""><img class="sp-m" src="img/m-wave.webp" alt="">My Med Card<small>Your meds, always with you</small></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#6b5fc7"/></linearGradient></defs></svg>
 
 <header class="top">
   <div class="brand"><img src="icons/icon-192.png" alt=""> My Med Card</div>
@@ -418,7 +492,7 @@ let storageOK = true;
 function save(){
   state.updated = new Date().toISOString();
   if(!state.reviewed){ state.reviewed = state.updated; protectStorage(); }
-  const cutoff = todayKey(new Date(Date.now()-60*864e5));
+  const cutoff = todayKey(new Date(Date.now()-400*864e5));
   Object.keys(state.log||{}).forEach(k=>{ if(k<cutoff) delete state.log[k]; });
   try{ localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; }
   catch(e){ if(storageOK) toast("⚠️ Couldn't save on this browser"); storageOK = false; }
@@ -546,11 +620,14 @@ function toast(msg){
   clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove("show"), 2200);
 }
 
+const CARD_STYLES = [{k:"blue",l:"Clinical blue"},{k:"teal",l:"Teal"},{k:"coral",l:"Coral"},{k:"navy",l:"Midnight navy"},{k:"grad",l:"Soft gradient"}];
 /* ===== card faces (shared by screen + print) ===== */
 function frontHTML(){
   const p = state.profile, a = age(p.dob), c = p.contacts[0];
   const meta = [p.dob ? "DOB "+fmtDate(p.dob) : "", a!=="" ? "Age "+a : "", p.organDonor ? "Organ donor" : ""].filter(Boolean).join(" · ");
-  return `<div class="face front">
+  const pf = PHOTOS["profile:face"];
+  return `<div class="face front ${pf?"has-photo":""}">
+    ${pf?`<img class="c-photo" src="${pf}" alt="">`:""}
     <div class="c-top"><span class="c-label">${ic("heart")}MEDICAL INFO</span>${p.bloodType && p.bloodType!=="Unknown" ? `<span class="badge red">${ic("blood",12)} ${esc(p.bloodType)}</span>`:""}</div>
     <div class="c-name">${esc(p.name || "Your Name")}</div>
     <div class="c-meta">${esc(meta || "Add your birthday in About Me")}${p.organDonor?" "+ic("donor",14):""}</div>
@@ -594,8 +671,9 @@ function renderCard(){
     ${isNew ? `${installHTML()}<img class="hero" src="img/welcome.webp" alt="A smiling pill mascot holding up a medical wallet card">
     <button class="btn block" data-go="me">✨ Set up my card</button>` : `
     ${alertsHTML()}
-    <div class="scene"><div class="flip" id="flip" tabindex="0" role="button" aria-label="Flip card">${frontHTML()}${backHTML(6)}</div></div>
+    <div class="scene"><div class="flip cs-${esc(p.cardStyle||"blue")}" id="flip" tabindex="0" role="button" aria-label="Flip card">${frontHTML()}${backHTML(6)}</div></div>
     <p class="hint">↻ Tap to flip</p>
+    <div class="styles" role="group" aria-label="Card style"><span>Card style</span>${CARD_STYLES.map(s=>`<button class="sw cs-${s.k} ${(p.cardStyle||"blue")===s.k?"on":""}" data-act="cardstyle" data-s="${s.k}" aria-label="${s.l}" title="${s.l}" aria-pressed="${(p.cardStyle||"blue")===s.k}"></button>`).join("")}</div>
     <div class="actions">
       <button class="btn red wide" data-act="er">${ic("ambulance")}Emergency view</button>
       <button class="btn teal" data-act="print">${ic("printer")}Print card</button>
@@ -604,7 +682,7 @@ function renderCard(){
     <p class="small-print">💡 Tip: open Emergency view and take a screenshot to keep on your phone.</p>`}
   `;
   const f = $("#flip"); if(!f) return;
-  const flip = ()=>f.classList.toggle("flipped");
+  const flip = ()=>{ f.classList.toggle("flipped"); f.classList.remove("shine"); void f.offsetWidth; f.classList.add("shine"); setTimeout(()=>f.classList.remove("shine"), 900); };
   f.addEventListener("click", flip);
   f.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); flip(); } });
 }
@@ -680,6 +758,7 @@ function installHTML(){
       : `<span class="how">In your browser menu <b>⋮</b>, tap <b>Install app</b> or <b>Add to Home screen</b>.</span>`;
   return `<div class="alert install"><img class="alert-mascot" src="img/m-point.webp" alt=""><div style="flex:1"><b>${hasData ? "Keep your info safe: add this to your home screen" : "Add My Med Card to your home screen"}</b>
     <div style="font-size:14px;margin:2px 0 8px">${hasData ? "On iPhone, websites you don't open for a week can have their saved info erased. The home screen app keeps it safe, works offline and opens like a real app." : "It opens like a real app, works offline, and keeps your info safe on this phone."}</div>
+    <div style="font-size:13px;margin:0 0 8px;opacity:.9"><b>Tip:</b> ${hasData ? "on iPhone the home screen app keeps its own separate storage. Tap <b>Save backup</b> in More first, then <b>Restore</b> it in the installed app." : "add it to your home screen <b>before</b> entering your info. On iPhone, the home screen app keeps its own separate storage."}</div>
     <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">${how}<button class="btn small soft" data-act="installlater">Remind me later</button></div></div></div>`;
 }
 async function protectStorage(){
@@ -737,11 +816,49 @@ function streak(){
   }
   return n;
 }
+let viewDay = null, justKey = null, lastRing = 0;
+function startKey(){
+  const keys = Object.keys(state.log||{}).sort();
+  const c = state.reviewed ? todayKey(new Date(state.reviewed)) : todayKey();
+  return keys.length && keys[0] < c ? keys[0] : c;
+}
+function dayState(d){
+  const k = todayKey(d);
+  if(k > todayKey()) return "future";
+  if(k < startKey()) return "none";
+  const r = dayDone(k, scheduleFor(d));
+  if(!r.total) return "none";
+  if(r.done===r.total) return "full";
+  return r.done ? "part" : (k===todayKey() ? "none" : "miss");
+}
+function weekStrip(sel){
+  const n = new Date(), mon = new Date(n.getFullYear(), n.getMonth(), n.getDate()-((n.getDay()+6)%7));
+  return `<div class="week">${[0,1,2,3,4,5,6].map(i=>{
+    const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate()+i), k = todayKey(d), st = dayState(d);
+    const label = d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
+    return `<button class="wday ${st} ${k===todayKey()?"is-today":""} ${k===sel?"sel":""}" data-act="viewday" data-k="${k}" ${st==="future"?"disabled":""} aria-label="${esc(label)}"><span class="wl">${DAYS[d.getDay()].slice(0,2)}</span><span class="wc"></span><span class="wn">${d.getDate()}</span></button>`;
+  }).join("")}</div>`;
+}
+function ringHTML(done, total){
+  const r = 36, c = +(2*Math.PI*r).toFixed(1), f = total ? done/total : 0;
+  return `<div class="ring-wrap"><svg class="ring" viewBox="0 0 86 86" aria-hidden="true"><circle class="ring-bg" cx="43" cy="43" r="${r}"/><circle class="ring-fg" cx="43" cy="43" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${(c*(1-lastRing)).toFixed(1)}" data-to="${(c*(1-f)).toFixed(1)}"/></svg><div class="ring-txt"><b>${done}/${total}</b><span>taken</span></div></div>`;
+}
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const w = document.createElement("div"); w.className = "confetti";
+  const cols = ["#0b6fa4","#0f9d8a","#e0623f","#d98a0b","#6b5fc7","#ffd966"];
+  for(let i=0;i<70;i++){ const p = document.createElement("i");
+    p.style.left = Math.random()*100+"%"; p.style.background = cols[i%cols.length];
+    p.style.animationDuration = (1.4+Math.random()*1.2)+"s"; p.style.animationDelay = (Math.random()*.35)+"s";
+    p.style.transform = `rotate(${Math.random()*360}deg)`; w.appendChild(p); }
+  document.body.appendChild(w); setTimeout(()=>w.remove(), 3000);
+}
 function renderToday(){
-  const sched = scheduleFor(), day = todayKey(), log = state.log[day] || {};
+  const isToday = !viewDay || viewDay===todayKey();
+  const date = isToday ? new Date() : keyToDate(viewDay), day = todayKey(date);
+  const sched = scheduleFor(date), log = state.log[day] || {};
   const {total, done} = dayDone(day, sched), st = streak();
-  const pct = total ? Math.round(done/total*100) : 0;
-  const nice = new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+  const nice = date.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
   if(!activeMeds().length){
     $("#tab-today").innerHTML = `<h2>Today</h2><p class="sub">${esc(nice)}</p>
       <div class="empty"><img class="hero" src="img/m-clipboard.webp" alt="" style="max-width:180px"><b>Your daily checklist lives here.</b><br>Add your meds and pick when you take them.</div>
@@ -749,26 +866,60 @@ function renderToday(){
     return;
   }
   $("#tab-today").innerHTML = `
-    <h2>Today</h2><p class="sub">${esc(nice)}</p>
+    <h2>${isToday ? "Today" : "Look back"}</h2><p class="sub">${esc(nice)}</p>
+    ${weekStrip(day)}
+    <div style="text-align:center;margin:-2px 0 10px"><button class="month-link" data-act="month">${ic("calendar",18)} Month view</button></div>
+    ${!isToday ? `<div class="viewing"><span>Viewing a past day. Tap any dose you forgot to check off.</span><button class="btn small soft" data-act="viewday" data-k="${todayKey()}">Back to today</button></div>`:""}
     ${total ? `<div class="panel" style="--c:var(--c-violet)">
-      <div class="prog-top"><b>${done} of ${total} taken</b><span class="streak">${st ? ic("flame",18)+" "+st+"-day streak" : "Start a streak today"}</span></div>
-      <div class="prog"><span style="width:${pct}%"></span></div>
-      ${done===total ? `<div class="all-done"><img src="img/m-celebrate.webp" alt=""><b>All done for today! 🎉</b></div>`:""}
+      <div class="today-top">${ringHTML(done,total)}
+        <div><b style="font-size:17px">${done===total ? "All done!" : done ? "Keep going" : isToday ? "Let's get started" : "Nothing checked"}</b>
+        <div class="streak" style="margin-top:4px">${st ? ic("flame",18)+" "+st+"-day streak" : "Start a streak today"}</div></div>
+      </div>
+      ${done===total && isToday ? `<div class="all-done"><img src="img/m-celebrate.webp" alt=""><b>All done for today! 🎉</b></div>`:""}
     </div>`:""}
-    ${!total && !sched.prn.length ? `<div class="empty"><img class="hero" src="img/m-sleep.webp" alt="" style="max-width:170px"><b>Nothing scheduled today.</b><br>Enjoy the day off!</div>`:""}
+    ${!total && !sched.prn.length ? `<div class="empty"><img class="hero" src="img/m-sleep.webp" alt="" style="max-width:170px"><b>Nothing scheduled ${isToday?"today":"this day"}.</b><br>${isToday?"Enjoy the day off!":""}</div>`:""}
     ${SLOTS.filter(s=>sched.out[s.k].length).map(s=>`<div class="slot"><h3>${ic(s.i,22)}${s.l}</h3>
       ${sched.out[s.k].map(m=>{ const key=m.id+"@"+s.k, t=log[key], clk=fmtClock(m.clock[s.k]);
-        return `<button class="dose ${t?"taken":""}" data-act="dose" data-key="${esc(key)}" style="--mc:${esc(m.color)}" aria-pressed="${!!t}">
+        return `<button class="dose ${t?"taken":""} ${justKey===day+key?"just":""}" data-act="dose" data-day="${day}" data-key="${esc(key)}" style="--mc:${esc(m.color)}" aria-pressed="${!!t}">
           <span class="check">${t?"✓":""}</span>${photo(m,"pill")?`<img class="dose-thumb" src="${photo(m,"pill")}" alt="">`:""}<span class="dose-t"><b>${clk?`<span class="clk">${esc(clk)}</span> `:""}${esc(m.name)}</b>${medLine(m)?`<span>${esc(medLine(m))}</span>`:""}</span>
-          <span class="when">${t?"Taken "+esc(t):"Tap when taken"}</span></button>`; }).join("")}
+          <span class="when">${t ? (t==="later" ? "Checked later" : "Taken "+esc(t)) : "Tap when taken"}</span></button>`; }).join("")}
     </div>`).join("")}
     ${sched.prn.length ? `<div class="slot"><h3>${ic("pill",22)}As needed</h3>
       ${sched.prn.map(m=>{ const c = +(log[m.id+"@prn"]||0);
-        return `<div class="dose prn" style="--mc:${esc(m.color)}"><span class="dose-t"><b>${esc(m.name)}</b>${medLine(m)?`<span>${esc(medLine(m))}</span>`:""}<span>${c?`Taken ${c}× today`:"Not taken today"}</span></span>
-          <span class="row">${c?`<button class="btn small soft" data-act="prn" data-id="${esc(m.id)}" data-d="-1" aria-label="Undo one">−</button>`:""}<button class="btn small teal" data-act="prn" data-id="${esc(m.id)}" data-d="1">Took one</button></span></div>`; }).join("")}
+        return `<div class="dose prn" style="--mc:${esc(m.color)}"><span class="dose-t"><b>${esc(m.name)}</b>${medLine(m)?`<span>${esc(medLine(m))}</span>`:""}<span>${c?`Taken ${c}× ${isToday?"today":"that day"}`:`Not taken ${isToday?"today":"that day"}`}</span></span>
+          <span class="row">${c?`<button class="btn small soft" data-act="prn" data-day="${day}" data-id="${esc(m.id)}" data-d="-1" aria-label="Undo one">−</button>`:""}<button class="btn small teal" data-act="prn" data-day="${day}" data-id="${esc(m.id)}" data-d="1">Took one</button></span></div>`; }).join("")}
     </div>`:""}
-    ${sched.off.length ? `<details class="past"><summary>Not today (${sched.off.length})</summary>${sched.off.map(m=>`<div class="dose prn" style="--mc:${esc(m.color)};opacity:.75"><span class="dose-t"><b>${esc(m.name)}</b><span>${esc(daysText(m))}</span></span></div>`).join("")}</details>`:""}
+    ${sched.off.length ? `<details class="past"><summary>Not ${isToday?"today":"that day"} (${sched.off.length})</summary>${sched.off.map(m=>`<div class="dose prn" style="--mc:${esc(m.color)};opacity:.75"><span class="dose-t"><b>${esc(m.name)}</b><span>${esc(daysText(m))}</span></span></div>`).join("")}</details>`:""}
     <p class="small-print">Resets every night at midnight. Checks are saved only on this device.</p>`;
+  justKey = null;
+  const fg = document.querySelector("#tab-today .ring-fg");
+  if(fg) requestAnimationFrame(()=>requestAnimationFrame(()=>{ fg.setAttribute("stroke-dashoffset", fg.dataset.to); }));
+  lastRing = total ? done/total : 0;
+}
+let monthView = null;
+function openMonth(y, mo){
+  const n = new Date(); if(y==null){ y = n.getFullYear(); mo = n.getMonth(); }
+  monthView = {y, mo};
+  const first = new Date(y, mo, 1), days = new Date(y, mo+1, 0).getDate(), lead = (first.getDay()+6)%7;
+  let full=0, counted=0, best=0, run=0, cells="";
+  for(let i=0;i<lead;i++) cells += `<span></span>`;
+  for(let dd=1; dd<=days; dd++){
+    const d = new Date(y, mo, dd), k = todayKey(d), st = dayState(d);
+    if(st==="full"||st==="part"||st==="miss"){ counted++; if(st==="full"){ full++; run++; best=Math.max(best,run); } else run=0; }
+    cells += `<button class="mday ${st} ${k===todayKey()?"is-today":""}" data-act="pickday" data-k="${k}" ${st==="future"||st==="none"&&k<startKey()?"disabled":""} aria-label="${esc(d.toLocaleDateString(undefined,{month:"long",day:"numeric"}))}: ${st}">${dd}</button>`;
+  }
+  const title = first.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+  const nextDisabled = y>n.getFullYear() || (y===n.getFullYear() && mo>=n.getMonth());
+  const modal = $("#modal");
+  modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mtitle2">
+    <div class="sheet-head"><h3 id="mtitle2">${ic("calendar",22)} Month view</h3><button class="x" data-act="close" aria-label="Close">×</button></div>
+    <div class="mhead"><button class="btn small soft" data-act="monthnav" data-d="-1" aria-label="Previous month">‹</button><b>${esc(title)}</b><button class="btn small soft" data-act="monthnav" data-d="1" aria-label="Next month" ${nextDisabled?"disabled":""}>›</button></div>
+    <div class="mgrid">${["Mo","Tu","We","Th","Fr","Sa","Su"].map(x=>`<span class="dow">${x}</span>`).join("")}${cells}</div>
+    <div class="legend"><span><i style="background:var(--c-teal);border-color:var(--c-teal)"></i>All taken</span><span><i style="background:color-mix(in srgb,var(--c-teal) 30%,var(--surface));border-color:var(--c-teal)"></i>Some</span><span><i style="background:color-mix(in srgb,var(--c-red) 13%,var(--surface))"></i>Missed</span><span><i style="border-style:dashed"></i>Nothing due</span></div>
+    <div class="mstats"><div><b>${counted?Math.round(full/counted*100):0}%</b>days complete</div><div><b>${best}</b>best streak this month</div></div>
+    <p class="small-print">Tap a day to see or fix its checklist.</p>
+  </div>`;
+  modal.classList.remove("hidden");
 }
 
 /* ----- Meds tab ----- */
@@ -867,6 +1018,8 @@ function renderMe(){
   $("#tab-me").innerHTML = head + `
 
     <div class="panel" style="--c:var(--c-blue)"><h3>${ic("heart")}Basics</h3>
+      <div class="pfp-row"><label class="avatar">${PHOTOS["profile:face"]?`<img src="${PHOTOS["profile:face"]}" alt="Your photo">`:`<span>${ic("camera",28)}<br>Add photo</span>`}<input type="file" accept="image/*" data-pfp hidden></label>
+        <div><b>Profile photo</b><div class="muted" style="font-size:13.5px">Optional. Shows on your card and emergency view so responders know it's you.</div>${PHOTOS["profile:face"]?`<button class="link-btn" data-act="rmpfp" style="padding:4px 0">Remove photo</button>`:""}</div></div>
       <div class="field"><label for="f-name">Full name</label><input id="f-name" data-p="name" value="${esc(p.name)}" autocomplete="name"></div>
       <div class="grid2">
         <div class="field"><label for="f-dob">Date of birth</label><input id="f-dob" type="date" data-p="dob" value="${esc(p.dob)}"></div>
@@ -1067,7 +1220,7 @@ function openER(){
   const er = $("#er");
   er.innerHTML = `<div class="er-inner">
     <div class="er-banner"><span style="display:flex;align-items:center;gap:8px"><img src="img/i-ambulance.webp" alt="" style="width:34px;height:auto">MEDICAL INFO</span><button data-act="closeer">Close</button></div>
-    <h1>${esc(p.name || "Name not set")}</h1>
+    <div class="er-id">${PHOTOS["profile:face"]?`<img src="${PHOTOS["profile:face"]}" alt="Photo of ${esc(p.name)}">`:""}<h1>${esc(p.name || "Name not set")}</h1></div>
     <div class="meta">${[p.dob?"DOB "+fmtDate(p.dob):"", a!==""?"Age "+a:"", p.bloodType?"Blood type "+p.bloodType:"", p.organDonor?"Organ donor":""].filter(Boolean).map(esc).join(" · ")}</div>
     <div class="er-box er-allergy"><h4>⚠️ Allergies</h4>${esc(allergyText())}</div>
     ${p.conditions.length?`<div class="er-box er-plain"><h4>Conditions</h4><ul>${p.conditions.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></div>`:""}
@@ -1107,7 +1260,7 @@ function doPrint(){
   const meds = activeMeds(), p = state.profile;
   $("#printArea").innerHTML = `
     <h2>My Med Card — cut out, fold in half, and keep in your wallet ✂️</h2>
-    <div class="print-cards">${frontHTML()}${backHTML(7)}${qrSVG() ? `<div class="face qr-face"><div class="qr">${qrSVG()}</div><div class="qr-cap">Scan for full medical info</div></div>`:""}</div>
+    <div class="print-cards cs-${esc(state.profile.cardStyle||"blue")}">${frontHTML()}${backHTML(7)}${qrSVG() ? `<div class="face qr-face"><div class="qr">${qrSVG()}</div><div class="qr-cap">Scan for full medical info</div></div>`:""}</div>
     <p class="print-note">Cut along the dashed lines. Glue or tape the two sides back to back.</p>
     <h2>Full medication list — ${esc(p.name||"")}</h2>
     <p class="print-note">${esc(updatedText())} · Allergies: ${esc(allergyText())}</p>
@@ -1226,7 +1379,7 @@ function addChip(key){
 
 document.addEventListener("click", e=>{
   const tabBtn = e.target.closest(".tabbar button");
-  if(tabBtn){ showTab(tabBtn.dataset.tab); return; }
+  if(tabBtn){ if(tabBtn.dataset.tab==="today"){ viewDay = null; lastRing = 0; } showTab(tabBtn.dataset.tab); return; }
   const go = e.target.closest("[data-go]");
   if(go){ showTab(go.dataset.go); return; }
   if(e.target.closest("a[href^='tel:']")) return;
@@ -1268,14 +1421,22 @@ document.addEventListener("click", e=>{
   else if(act==="closeviewer") closeViewer();
   else if(act==="er") openER();
   else if(act==="dose"){
-    const day = todayKey(); state.log[day] = state.log[day] || {};
-    const k = b.dataset.key;
+    const day = b.dataset.day || todayKey(); state.log[day] = state.log[day] || {};
+    const k = b.dataset.key, d = keyToDate(day), before = dayDone(day, scheduleFor(d));
     if(state.log[day][k]) delete state.log[day][k];
-    else state.log[day][k] = new Date().toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+    else { state.log[day][k] = day===todayKey() ? new Date().toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}) : "later"; justKey = day+k; }
     save(); renderToday();
+    const after = dayDone(day, scheduleFor(d));
+    if(after.total && after.done===after.total && before.done<before.total) confetti();
   }
+  else if(act==="viewday"){ viewDay = b.dataset.k===todayKey() ? null : b.dataset.k; lastRing = 0; renderToday(); }
+  else if(act==="month") openMonth();
+  else if(act==="monthnav"){ let {y,mo} = monthView; mo += +b.dataset.d; if(mo<0){mo=11;y--;} if(mo>11){mo=0;y++;} openMonth(y,mo); }
+  else if(act==="pickday"){ closeModal(); viewDay = b.dataset.k===todayKey() ? null : b.dataset.k; lastRing = 0; showTab("today"); }
+  else if(act==="cardstyle"){ state.profile.cardStyle = b.dataset.s; save(); renderCard(); const f=$("#flip"); if(f){ f.classList.add("shine"); setTimeout(()=>f.classList.remove("shine"),900); } }
+  else if(act==="rmpfp"){ setPhoto("profile:face",""); renderMe(); }
   else if(act==="prn"){
-    const day = todayKey(); state.log[day] = state.log[day] || {};
+    const day = b.dataset.day || todayKey(); state.log[day] = state.log[day] || {};
     const k = b.dataset.id+"@prn"; const n = Math.max(0, (+state.log[day][k]||0) + (+b.dataset.d));
     if(n) state.log[day][k] = n; else delete state.log[day][k];
     save(); renderToday();
@@ -1335,12 +1496,18 @@ function onField(e){
     if(state.profile.contacts[+i]){ state.profile.contacts[+i][k] = t.value; saveSoon(); }
   }
 }
+document.addEventListener("change", async e=>{
+  if(e.target.dataset && e.target.dataset.pfp!==undefined && e.target.files && e.target.files[0]){
+    try{ await setPhoto("profile:face", await shrinkImage(e.target.files[0], 600)); renderMe(); toast("Photo added 📸"); }catch(err){ toast(err.message); }
+  }
+});
 document.addEventListener("input", onField);
 document.addEventListener("change", onField);
 window.addEventListener("pagehide", ()=>{ clearTimeout(saveTimer); if(saveTimer) save(); });
 
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) render(currentTab); });
 protectStorage();
+setTimeout(()=>{ const s=$("#splash"); if(s){ s.classList.add("hide"); setTimeout(()=>s.remove(),500); } }, isInstalled()?1000:700);
 loadPhotos().then(()=>{ if(Object.keys(PHOTOS).length) render(currentTab); });
 /* ===== go ===== */
 applyTheme(getTheme());
