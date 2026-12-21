@@ -245,6 +245,9 @@ details.past summary{cursor:pointer;font-weight:800;color:var(--muted);margin:14
 .alert{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:15px;border:1.5px solid}
 .alert .ic{flex:none;margin-top:2px}
 .alert.amber{background:color-mix(in srgb,var(--c-amber) 13%,transparent);border-color:color-mix(in srgb,var(--c-amber) 40%,transparent)}
+.alert.install{background:color-mix(in srgb,var(--c-blue) 11%,transparent);border-color:color-mix(in srgb,var(--c-blue) 38%,transparent)}
+.alert .how{font-size:14px}
+.status-list{display:grid;gap:4px;margin-top:10px;font-size:13.5px}
 .alert.violet{background:color-mix(in srgb,var(--c-violet) 12%,transparent);border-color:color-mix(in srgb,var(--c-violet) 38%,transparent)}
 .refill{display:inline-block;margin-top:6px;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--c-teal) 15%,transparent)}
 .refill.amber{background:color-mix(in srgb,var(--c-amber) 22%,transparent)}
@@ -392,7 +395,7 @@ let state = load();
 let storageOK = true;
 function save(){
   state.updated = new Date().toISOString();
-  if(!state.reviewed) state.reviewed = state.updated;
+  if(!state.reviewed){ state.reviewed = state.updated; protectStorage(); }
   const cutoff = todayKey(new Date(Date.now()-60*864e5));
   Object.keys(state.log||{}).forEach(k=>{ if(k<cutoff) delete state.log[k]; });
   try{ localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; }
@@ -566,7 +569,7 @@ function renderCard(){
   $("#tab-card").innerHTML = `
     <h2>${isNew ? "Hi there! 👋" : "Your wallet card"}</h2>
     <p class="sub">${isNew ? "Make a little card with your meds and allergies, ready for any doctor visit or emergency." : "Tap the card to flip it."}</p>
-    ${isNew ? `<img class="hero" src="img/welcome.webp" alt="A smiling pill mascot holding up a medical wallet card">
+    ${isNew ? `${installHTML()}<img class="hero" src="img/welcome.webp" alt="A smiling pill mascot holding up a medical wallet card">
     <button class="btn block" data-go="me">✨ Set up my card</button>` : `
     ${alertsHTML()}
     <div class="scene"><div class="flip" id="flip" tabindex="0" role="button" aria-label="Flip card">${frontHTML()}${backHTML(6)}</div></div>
@@ -584,8 +587,36 @@ function renderCard(){
   f.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); flip(); } });
 }
 
+/* ===== keep data safe: install banner + persistent storage ===== */
+const INSTALL_KEY = "medcard.installDismissed";
+let deferredInstall = null, storageSafe = null;
+function isInstalled(){ try{ return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }catch(e){ return false; } }
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
+function installDismissedRecently(){ try{ const d = localStorage.getItem(INSTALL_KEY); return d && daysSince(d) < 7; }catch(e){ return false; } }
+function installHTML(){
+  if(isInstalled() || installDismissedRecently()) return "";
+  const hasData = !!(state.profile.name || state.meds.length);
+  const how = deferredInstall
+    ? `<button class="btn small teal" data-act="install">Install app</button>`
+    : isIOS()
+      ? `<span class="how">Tap <b>Share</b> <span aria-hidden="true">⬆️</span> at the bottom of Safari, then <b>Add to Home Screen</b>.</span>`
+      : `<span class="how">In your browser menu <b>⋮</b>, tap <b>Install app</b> or <b>Add to Home screen</b>.</span>`;
+  return `<div class="alert install">${ic("lock",22)}<div style="flex:1"><b>${hasData ? "Keep your info safe: add this to your home screen" : "Add My Med Card to your home screen"}</b>
+    <div style="font-size:14px;margin:2px 0 8px">${hasData ? "On iPhone, websites you don't open for a week can have their saved info erased. The home screen app keeps it safe, works offline and opens like a real app." : "It opens like a real app, works offline, and keeps your info safe on this phone."}</div>
+    <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">${how}<button class="btn small soft" data-act="installlater">Remind me later</button></div></div></div>`;
+}
+async function protectStorage(){
+  try{
+    if(!navigator.storage || !navigator.storage.persisted) return;
+    storageSafe = await navigator.storage.persisted();
+    if(!storageSafe && navigator.storage.persist) storageSafe = await navigator.storage.persist();
+  }catch(e){}
+}
+window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); deferredInstall = e; if(currentTab==="card") renderCard(); });
+window.addEventListener("appinstalled", ()=>{ deferredInstall = null; toast("Installed! Your info is safe on this phone 🔒"); if(currentTab==="card") renderCard(); });
+
 function alertsHTML(){
-  let out = "";
+  let out = installHTML();
   const low = lowMeds();
   if(low.length) out += `<div class="alert amber">${ic("pill",22)}<div><b>Running low</b><br>${low.map(m=>{ const d=daysLeft(m), ph=pharmacyOf(m); return `<div class="low-row"><span>${esc(m.name)} — ${d<=0?"out now":d===1?"1 day left":d+" days left"}</span>${ph&&ph.phone?`<a class="mini-call" href="${esc(telHref(ph))}">📞 Call ${esc(ph.name||"pharmacy")}</a>`:""}</div>`; }).join("")}<div class="muted" style="font-size:13px;margin-top:4px">After you refill, update the pill count on the med.</div></div></div>`;
   if(state.reviewed && daysSince(todayKey(new Date(state.reviewed))) >= 90 && state.meds.length){
@@ -809,6 +840,10 @@ function renderMore(){
       <p style="margin:0 0 6px"><b>iPhone:</b> in Safari, tap Share <span aria-hidden="true">⬆️</span> → <i>Add to Home Screen</i>.</p>
       <p style="margin:0"><b>Android:</b> in Chrome, tap ⋮ → <i>Install app</i> or <i>Add to Home screen</i>.</p>
       <p class="muted" style="margin:8px 0 0;font-size:13.5px">Then it opens like a regular app and works without internet.</p>
+      <div class="status-list">
+        <div>${isInstalled() ? "✅ Installed on this device" : "⚠️ Not installed yet: on iPhone, info can be erased if you don't open it for a week"}</div>
+        <div>${storageSafe ? "✅ Storage protected from automatic cleanup" : isInstalled() ? "✅ Home screen apps keep their storage" : "ℹ️ Install the app, and save a backup, to keep your info safe"}</div>
+      </div>
     </div>
 
     <div class="panel" style="--c:var(--c-violet)"><h3>${ic("moon")}Appearance</h3>
@@ -1114,6 +1149,8 @@ document.addEventListener("click", e=>{
       save(); renderMe();
     });
   }
+  else if(act==="install"){ if(deferredInstall){ deferredInstall.prompt(); deferredInstall.userChoice.finally(()=>{ deferredInstall=null; renderCard(); }); } }
+  else if(act==="installlater"){ try{ localStorage.setItem(INSTALL_KEY, todayKey()); }catch(_){} renderCard(); toast("We'll remind you in a week"); }
   else if(act==="er") openER();
   else if(act==="dose"){
     const day = todayKey(); state.log[day] = state.log[day] || {};
@@ -1188,6 +1225,7 @@ document.addEventListener("change", onField);
 window.addEventListener("pagehide", ()=>{ clearTimeout(saveTimer); if(saveTimer) save(); });
 
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) render(currentTab); });
+protectStorage();
 /* ===== go ===== */
 applyTheme(getTheme());
 try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme(getTheme())); }catch(_){}
