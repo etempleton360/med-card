@@ -126,7 +126,7 @@ input[type=text],input[type=tel],input[type=date],input:not([type]),select,texta
 }
 input:focus,select:focus,textarea:focus{border-color:var(--pink);box-shadow:0 0 0 3px var(--focus)}
 textarea{min-height:70px;resize:vertical}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .row{display:flex;gap:8px}
 .row input{flex:1}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
@@ -272,6 +272,23 @@ details.past summary{cursor:pointer;font-weight:800;color:var(--muted);margin:14
 .dose.taken .when{color:var(--c-teal);font-weight:700}
 .clocks{display:grid;gap:8px;margin-top:10px}.clock{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}.clock[hidden]{display:none}.clock input{width:auto;padding:8px}.clock .ic{width:20px;height:20px;margin-right:4px}
 .clk{color:var(--c-violet);font-weight:800}
+.thumb{width:46px;height:46px;border-radius:12px;object-fit:cover;flex:none;border:2px solid var(--mc);cursor:zoom-in}
+.dose-thumb{width:38px;height:38px;border-radius:10px;object-fit:cover;flex:none}
+.label-chip{margin-top:8px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:zoom-in}
+.pslots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pslot{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pbox{width:100%;aspect-ratio:1;border:2px dashed var(--line);border-radius:14px;display:grid;place-items:center;text-align:center;cursor:pointer;overflow:hidden;background:var(--surface);font-weight:700;color:var(--label)}
+.pbox small{font-weight:400;color:var(--muted)}
+.pbox img{width:100%;height:100%;object-fit:cover}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.gal{border:0;background:none;padding:0;cursor:zoom-in;text-align:center;font:inherit;color:inherit}
+.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.gal span{font-size:12.5px;display:block;margin-top:3px}
+.viewer{position:fixed;inset:0;z-index:90;background:rgba(5,12,20,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
+.viewer[hidden]{display:none}
+.viewer img{max-width:100%;max-height:78vh;border-radius:14px;object-fit:contain}
+.viewer p{color:#fff;font-weight:700;margin:12px 0 0}
+.viewer-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px}
 .subtabs{margin:0 0 14px}.seg.subtabs button.on{background:var(--c-coral)}
 .care{margin-top:8px;display:grid;gap:6px}
 .care-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--label)}.care-line>span{flex:1;min-width:0}.care-line .ic{vertical-align:-4px}
@@ -324,6 +341,7 @@ a.btn.small{text-decoration:none}
 
 <div id="modal" class="modal hidden"></div>
 <div id="confirm" class="modal hidden" style="align-items:center;z-index:80"></div>
+<div id="viewer" class="viewer" hidden></div>
 <div id="er" class="er" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printArea"></div>
@@ -587,6 +605,61 @@ function renderCard(){
   f.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); flip(); } });
 }
 
+/* ===== pill photos (IndexedDB, only on this device) ===== */
+const PHOTOS = {};            // "medId:pill" / "medId:label" -> data URL
+let idbOK = true;
+function idb(){
+  return new Promise((res,rej)=>{
+    try{
+      const r = indexedDB.open("medcard", 1);
+      r.onupgradeneeded = ()=>r.result.createObjectStore("photos");
+      r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error);
+    }catch(e){ rej(e); }
+  });
+}
+async function idbDo(mode, fn){
+  const db = await idb();
+  return new Promise((res,rej)=>{ const tx = db.transaction("photos", mode); const st = tx.objectStore("photos"); const out = fn(st); tx.oncomplete = ()=>res(out && out.result); tx.onerror = ()=>rej(tx.error); });
+}
+async function loadPhotos(){
+  try{
+    const db = await idb();
+    await new Promise((res,rej)=>{
+      const tx = db.transaction("photos","readonly"), st = tx.objectStore("photos"), r = st.openCursor();
+      r.onsuccess = ()=>{ const c = r.result; if(c){ PHOTOS[c.key] = c.value; c.continue(); } };
+      tx.oncomplete = res; tx.onerror = ()=>rej(tx.error);
+    });
+  }catch(e){ idbOK = false; }
+}
+async function setPhoto(key, url){
+  if(url) PHOTOS[key] = url; else delete PHOTOS[key];
+  if(!idbOK) return;
+  try{ await idbDo("readwrite", st=> url ? st.put(url, key) : st.delete(key)); }
+  catch(e){ idbOK = false; toast("Photos can't be saved in this browser"); }
+}
+async function clearPhotos(){ Object.keys(PHOTOS).forEach(k=>delete PHOTOS[k]); try{ await idbDo("readwrite", st=>st.clear()); }catch(e){} }
+function photo(m, kind){ return PHOTOS[m.id+":"+kind] || ""; }
+function shrinkImage(file, max=900){
+  return new Promise((res,rej)=>{
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = ()=>{
+      const s = Math.min(1, max/Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth*s); c.height = Math.round(img.naturalHeight*s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); rej(new Error("Couldn't read that photo")); };
+    img.src = url;
+  });
+}
+function openViewer(key, caption){
+  const src = PHOTOS[key]; if(!src) return;
+  const v = $("#viewer");
+  v.innerHTML = `<button class="x viewer-x" data-act="closeviewer" aria-label="Close">×</button><img src="${src}" alt="${esc(caption)}"><p>${esc(caption)}</p>`;
+  v.hidden = false;
+}
+function closeViewer(){ const v = $("#viewer"); v.hidden = true; v.innerHTML = ""; }
+
 /* ===== keep data safe: install banner + persistent storage ===== */
 const INSTALL_KEY = "medcard.installDismissed";
 let deferredInstall = null, storageSafe = null;
@@ -682,7 +755,7 @@ function renderToday(){
     ${SLOTS.filter(s=>sched.out[s.k].length).map(s=>`<div class="slot"><h3>${ic(s.i,22)}${s.l}</h3>
       ${sched.out[s.k].map(m=>{ const key=m.id+"@"+s.k, t=log[key], clk=fmtClock(m.clock[s.k]);
         return `<button class="dose ${t?"taken":""}" data-act="dose" data-key="${esc(key)}" style="--mc:${esc(m.color)}" aria-pressed="${!!t}">
-          <span class="check">${t?"✓":""}</span><span class="dose-t"><b>${clk?`<span class="clk">${esc(clk)}</span> `:""}${esc(m.name)}</b>${medLine(m)?`<span>${esc(medLine(m))}</span>`:""}</span>
+          <span class="check">${t?"✓":""}</span>${photo(m,"pill")?`<img class="dose-thumb" src="${photo(m,"pill")}" alt="">`:""}<span class="dose-t"><b>${clk?`<span class="clk">${esc(clk)}</span> `:""}${esc(m.name)}</b>${medLine(m)?`<span>${esc(medLine(m))}</span>`:""}</span>
           <span class="when">${t?"Taken "+esc(t):"Tap when taken"}</span></button>`; }).join("")}
     </div>`).join("")}
     ${sched.prn.length ? `<div class="slot"><h3>${ic("pill",22)}As needed</h3>
@@ -698,7 +771,7 @@ function renderToday(){
 function medItem(m){
   const times = m.times.map(k=>TIMES.find(t=>t.k===k)).filter(Boolean);
   return `<div class="med ${m.active?"":"stopped"}" style="--mc:${esc(m.color)}" data-edit="${esc(m.id)}" role="button" tabindex="0">
-    <span class="pill" style="background:${esc(m.color)}"></span>
+    ${photo(m,"pill") ? `<img class="thumb" src="${photo(m,"pill")}" alt="Photo of ${esc(m.name)}" data-view="${esc(m.id)}:pill" data-cap="${esc(m.name)}: pill">` : `<span class="pill" style="background:${esc(m.color)}"></span>`}
     <div style="flex:1;min-width:0">
       <div class="med-name">${esc(m.name)}</div>
       ${medLine(m) ? `<div class="med-sub">${esc(medLine(m))}</div>`:""}
@@ -706,6 +779,7 @@ function medItem(m){
       ${(()=>{ const d = m.active ? daysLeft(m) : null; if(d===null) return ""; const cls = d<=3?"refill red":d<=7?"refill amber":"refill"; return `<div class="${cls}">${d<=0?"Out of pills: time to refill":"About "+d+" day"+(d===1?"":"s")+" left ("+pillsNow(m)+" pills)"}</div>`; })()}
       ${(times.length||!everyDay(m)) ? `<div class="tags">${!everyDay(m)?`<span class="tag t-days">${ic("calendar")}${esc(daysText(m))}</span>`:""}${times.map(t=>`<span class="tag t-${t.k}">${ic(t.i)}${t.l}${m.clock[t.k]?" · "+esc(fmtClock(m.clock[t.k])):""}</span>`).join("")}</div>`:""}
       ${careRow(m)}
+      ${photo(m,"label") ? `<button class="label-chip" data-view="${esc(m.id)}:label" data-cap="${esc(m.name)}: bottle label">📷 View bottle label</button>`:""}
     </div>
   </div>`;
 }
@@ -910,6 +984,13 @@ function openMedModal(id){
         <div class="field"><label for="m-perday">Pills per day</label><input id="m-perday" name="perDay" type="number" inputmode="decimal" min="0" step="any" value="${esc(m.perDay)}" placeholder="${perDayOf(m)}"></div>
       </div>
       <p class="muted" style="font-size:13px;margin:-4px 0 12px">Optional. We'll count down and warn you a week before you run out. Update the count when you refill.</p>
+      <div class="field"><label>Photos <span class="muted" style="font-weight:400">(optional, saved only on this phone)</span></label>
+        <div class="pslots">${[["pill","📷 Pill"],["label","🏷️ Bottle label"]].map(([k,l])=>`<div class="pslot" data-slot="${k}">
+          <label class="pbox">${photo(m,k)?`<img src="${photo(m,k)}" alt="">`:`<span>${l}<br><small>Tap to add</small></span>`}<input type="file" accept="image/*" data-photo="${k}" hidden></label>
+          ${photo(m,k)?`<button type="button" class="link-btn" data-rmphoto="${k}">Remove</button>`:""}
+        </div>`).join("")}</div>
+        <p class="muted" style="font-size:13px;margin:6px 0 0">The label has your Rx number, which the pharmacy asks for when you call to refill.</p>
+      </div>
       <label class="toggle"><input type="checkbox" name="active" ${m.active?"checked":""}> I'm currently taking this</label>
       <div class="sheet-actions">
         ${id ? `<button type="button" class="btn danger" data-act="delmed" data-id="${esc(id)}">Delete</button>`:""}
@@ -919,6 +1000,27 @@ function openMedModal(id){
   modal.classList.remove("hidden");
   setTimeout(()=>{ if(!id) $("#m-name").focus(); }, 50);
   const form = $("#medForm");
+  const pending = {};
+  const paintSlot = (k)=>{
+    const slot = form.querySelector(`.pslot[data-slot="${k}"]`); if(!slot) return;
+    const src = k in pending ? pending[k] : photo(m,k);
+    const box = slot.querySelector(".pbox"), inp = box.querySelector("input");
+    box.innerHTML = src ? `<img src="${src}" alt="">` : `<span>${k==="pill"?"📷 Pill":"🏷️ Bottle label"}<br><small>Tap to add</small></span>`;
+    box.appendChild(inp);
+    let rm = slot.querySelector("[data-rmphoto]");
+    if(src && !rm){ rm = document.createElement("button"); rm.type="button"; rm.className="link-btn"; rm.dataset.rmphoto=k; rm.textContent="Remove"; slot.appendChild(rm); }
+    if(!src && rm) rm.remove();
+  };
+  form.addEventListener("change", async e=>{
+    const k = e.target.dataset && e.target.dataset.photo; if(!k) return;
+    const f = e.target.files && e.target.files[0]; if(!f) return;
+    try{ pending[k] = await shrinkImage(f); paintSlot(k); }catch(err){ toast(err.message); }
+    e.target.value = "";
+  });
+  form.addEventListener("click", e=>{
+    const r = e.target.closest("[data-rmphoto]"); if(!r) return;
+    pending[r.dataset.rmphoto] = ""; paintSlot(r.dataset.rmphoto);
+  });
   form.addEventListener("change", e=>{
     if(e.target.name==="times"){ const c = form.querySelector(`.clock[data-slot="${e.target.value}"]`); if(c) c.hidden = !e.target.checked; }
   });
@@ -927,7 +1029,7 @@ function openMedModal(id){
     const set = {all:[0,1,2,3,4,5,6], wk:[1,2,3,4,5], we:[0,6]}[b.dataset.days];
     form.querySelectorAll('input[name="days"]').forEach(x=>x.checked = set.includes(+x.value));
   });
-  $("#medForm").addEventListener("submit", e=>{
+  $("#medForm").addEventListener("submit", async e=>{
     e.preventDefault();
     const fd = new FormData(e.target);
     const data = {
@@ -947,7 +1049,9 @@ function openMedModal(id){
     else if(pillsIn!==shown || !id || data.perDay!==m.perDay){ data.pillsLeft = pillsIn; data.countDate = todayKey(); }
     state.reviewed = new Date().toISOString();
     if(!data.name){ $("#m-name").focus(); return; }
-    if(id) Object.assign(m, data); else state.meds.push(Object.assign({id:uid()}, data));
+    let mid = id;
+    if(id) Object.assign(m, data); else { mid = uid(); state.meds.push(Object.assign({id:mid}, data)); }
+    for(const k of Object.keys(pending)) await setPhoto(mid+":"+k, pending[k]);
     save(); closeModal(); render("meds"); toast(id ? "Saved ✨" : "Added 💊");
   });
 }
@@ -963,6 +1067,7 @@ function openER(){
     <div class="meta">${[p.dob?"DOB "+fmtDate(p.dob):"", a!==""?"Age "+a:"", p.bloodType?"Blood type "+p.bloodType:"", p.organDonor?"Organ donor":""].filter(Boolean).map(esc).join(" · ")}</div>
     <div class="er-box er-allergy"><h4>⚠️ Allergies</h4>${esc(allergyText())}</div>
     ${p.conditions.length?`<div class="er-box er-plain"><h4>Conditions</h4><ul>${p.conditions.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></div>`:""}
+    ${meds.some(m=>photo(m,"pill")||photo(m,"label")) ? `<div class="er-box er-plain"><h4>What my meds look like</h4><div class="gallery">${meds.flatMap(m=>["pill","label"].filter(k=>photo(m,k)).map(k=>`<button class="gal" data-view="${esc(m.id)}:${k}" data-cap="${esc(m.name)}: ${k==="pill"?"pill":"bottle label"}"><img src="${photo(m,k)}" alt=""><span>${esc(m.name)}${k==="label"?" (label)":""}</span></button>`)).join("")}</div></div>`:""}
     <div class="er-box er-plain"><h4>Medications (${meds.length})</h4>${meds.length?`<ul>${meds.map(m=>`<li><b>${esc(m.name)}</b>${medLine(m)?" — "+esc(medLine(m)):""}${!everyDay(m)?" · "+esc(daysText(m)):""}${m.reason?` <span class="muted">(${esc(m.reason)})</span>`:""}</li>`).join("")}</ul>`:"None listed"}</div>
     ${p.contacts.length?`<div class="er-box er-plain"><h4>Emergency contacts</h4>${p.contacts.map(c=>`<div class="call"><span><b>${esc(c.name)}</b>${c.relation?" · "+esc(c.relation):""}<br>${esc(fmtFull(c))}</span>${c.phone?`<a href="${esc(telHref(c))}">📞 Call</a>`:""}</div>`).join("")}</div>`:""}
     ${(p.doctors.length||p.pharmacies.length||p.insurance.plan)?`<div class="er-box er-plain"><h4>Doctors, pharmacy & insurance</h4>
@@ -1074,7 +1179,7 @@ async function nativeShare(){
   try{ await navigator.share({title:"My Med Card", text: summaryText(shareSel)}); }catch(e){}
 }
 function doExport(){
-  const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+  const blob = new Blob([JSON.stringify(Object.assign({}, state, {photos: PHOTOS}))], {type:"application/json"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "med-card-backup-" + new Date().toISOString().slice(0,10) + ".json";
@@ -1090,7 +1195,9 @@ $("#importFile").addEventListener("change", e=>{
       const d = JSON.parse(r.result);
       if(!d || !d.profile || !Array.isArray(d.meds)) throw new Error("bad");
       ask("Replace everything on this device with this backup?","Restore").then(ok=>{
-        if(!ok) return; state = normalize(d); save(); showTab("card"); toast("Restored ✅");
+        if(!ok) return; state = normalize(d); save();
+        clearPhotos().then(async ()=>{ if(d.photos && typeof d.photos==="object") for(const [k,v] of Object.entries(d.photos)) if(typeof v==="string" && v.startsWith("data:image/")) await setPhoto(k,v); showTab("card"); });
+        toast("Restored ✅");
       });
     }catch(err){ toast("That file isn't a Med Card backup"); }
     finally{ e.target.value = ""; }
@@ -1119,6 +1226,9 @@ document.addEventListener("click", e=>{
   const go = e.target.closest("[data-go]");
   if(go){ showTab(go.dataset.go); return; }
   if(e.target.closest("a[href^='tel:']")) return;
+  const vw = e.target.closest("[data-view]");
+  if(vw){ e.stopPropagation(); openViewer(vw.dataset.view, vw.dataset.cap||""); return; }
+  if(e.target.id==="viewer"){ closeViewer(); return; }
   const med = e.target.closest("[data-edit]");
   if(med){ openMedModal(med.dataset.edit); return; }
   if(e.target.id==="modal"){ closeModal(); return; }
@@ -1130,7 +1240,7 @@ document.addEventListener("click", e=>{
   else if(act==="delmed"){
     const m = state.meds.find(x=>x.id===b.dataset.id);
     if(m) ask(`Delete ${m.name}? Tip: uncheck "currently taking" instead to keep it in your history.`,"Delete",true).then(ok=>{
-      if(!ok) return; state.meds = state.meds.filter(x=>x.id!==m.id); save(); closeModal(); renderMeds(); toast("Deleted");
+      if(!ok) return; state.meds = state.meds.filter(x=>x.id!==m.id); setPhoto(m.id+":pill",""); setPhoto(m.id+":label",""); save(); closeModal(); renderMeds(); toast("Deleted");
     });
   }
   else if(act==="addchip") addChip(b.dataset.key);
@@ -1151,6 +1261,7 @@ document.addEventListener("click", e=>{
   }
   else if(act==="install"){ if(deferredInstall){ deferredInstall.prompt(); deferredInstall.userChoice.finally(()=>{ deferredInstall=null; renderCard(); }); } }
   else if(act==="installlater"){ try{ localStorage.setItem(INSTALL_KEY, todayKey()); }catch(_){} renderCard(); toast("We'll remind you in a week"); }
+  else if(act==="closeviewer") closeViewer();
   else if(act==="er") openER();
   else if(act==="dose"){
     const day = todayKey(); state.log[day] = state.log[day] || {};
@@ -1177,14 +1288,14 @@ document.addEventListener("click", e=>{
   else if(act==="import") $("#importFile").click();
   else if(act==="erase"){
     ask("Erase ALL your info from this device? This can't be undone unless you saved a backup.","Erase",true).then(ok=>{
-      if(!ok) return; state = normalize(blank()); try{ localStorage.removeItem(KEY); }catch(_){}
+      if(!ok) return; state = normalize(blank()); clearPhotos(); try{ localStorage.removeItem(KEY); }catch(_){}
       showTab("card"); toast("Erased");
     });
   }
 });
 
 document.addEventListener("keydown", e=>{
-  if(e.key==="Escape"){ if(!$("#er").hidden) closeER(); else closeModal(); }
+  if(e.key==="Escape"){ if(!$("#viewer").hidden) closeViewer(); else if(!$("#er").hidden) closeER(); else closeModal(); }
   if(e.key==="Enter" && e.target.dataset && e.target.dataset.chip){ e.preventDefault(); addChip(e.target.dataset.chip); }
   if((e.key==="Enter"||e.key===" ") && e.target.dataset && e.target.dataset.edit){ e.preventDefault(); openMedModal(e.target.dataset.edit); }
 });
@@ -1226,6 +1337,7 @@ window.addEventListener("pagehide", ()=>{ clearTimeout(saveTimer); if(saveTimer)
 
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) render(currentTab); });
 protectStorage();
+loadPhotos().then(()=>{ if(Object.keys(PHOTOS).length) render(currentTab); });
 /* ===== go ===== */
 applyTheme(getTheme());
 try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme(getTheme())); }catch(_){}
