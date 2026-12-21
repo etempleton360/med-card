@@ -269,9 +269,9 @@ details.past summary{cursor:pointer;font-weight:800;color:var(--muted);margin:14
 .dose.taken .when{color:var(--c-teal);font-weight:700}
 .clocks{display:grid;gap:8px;margin-top:10px}.clock{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}.clock[hidden]{display:none}.clock input{width:auto;padding:8px}.clock .ic{width:20px;height:20px;margin-right:4px}
 .clk{color:var(--c-violet);font-weight:800}
-.subtabs{margin:0 0 14px}.subtabs button.on{background:var(--c-coral)}
+.subtabs{margin:0 0 14px}.seg.subtabs button.on{background:var(--c-coral)}
 .care{margin-top:8px;display:grid;gap:6px}
-.care-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--label)}.care-line>span{flex:1;min-width:0}
+.care-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--label)}.care-line>span{flex:1;min-width:0}.care-line .ic{vertical-align:-4px}
 .mini-call{flex:none;text-decoration:none;font-weight:700;font-size:13px;color:#fff;background:var(--c-teal);border-radius:999px;padding:6px 11px;min-height:32px;display:inline-flex;align-items:center}
 .low-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}
 .uses{font-size:13.5px;color:var(--label);margin:-2px 0 10px}
@@ -682,8 +682,8 @@ function careRow(m){
   const ph = pharmacyOf(m), doc = doctorOf(m), pn = prescriberName(m);
   if(!ph && !pn) return "";
   return `<div class="care">
-    ${ph ? `<div class="care-line"><span>🏪 Filled at <b>${esc(ph.name||"pharmacy")}</b></span>${ph.phone?`<a class="mini-call" href="${esc(telHref(ph))}">📞 Pharmacy</a>`:""}</div>`:""}
-    ${pn ? `<div class="care-line"><span>👩‍⚕️ Prescribed by <b>${esc(pn)}</b></span>${doc&&doc.phone?`<a class="mini-call" href="${esc(telHref(doc))}">📞 Office</a>`:""}</div>`:""}
+    ${ph ? `<div class="care-line"><span>${ic("pharmacy",18)} Filled at <b>${esc(ph.name||"pharmacy")}</b></span>${ph.phone?`<a class="mini-call" href="${esc(telHref(ph))}">📞 Pharmacy</a>`:""}</div>`:""}
+    ${pn ? `<div class="care-line"><span>${ic("doctor",18)} Prescribed by <b>${esc(pn)}</b></span>${doc&&doc.phone?`<a class="mini-call" href="${esc(telHref(doc))}">📞 Office</a>`:""}</div>`:""}
   </div>`;
 }
 function renderMeds(){
@@ -703,7 +703,7 @@ function careTeamHTML(){
   const usedBy = (key, id) => activeMeds().filter(m=> key==="doc" ? m.prescriberId===id : (pharmacyOf(m)||{}).id===id).map(m=>m.name);
   return `
     <p class="sub" style="margin-top:4px">Add your doctors and pharmacies once. Then link each med to who prescribes it and who fills it, so calling is one tap.</p>
-    <div class="panel" style="--c:var(--c-amber)"><h3>${ic("calendar")}My doctors</h3>
+    <div class="panel" style="--c:var(--c-amber)"><h3>${ic("doctor")}My doctors</h3>
       ${p.doctors.map((d,i)=>{ const rx = usedBy("doc", d.id); return `<div class="contact">
         <div class="contact-head">${esc(d.name||"New doctor")}<button class="link-btn" data-act="rmdoc" data-i="${i}">Remove</button></div>
         <div class="grid2">
@@ -719,7 +719,7 @@ function careTeamHTML(){
       <button class="btn soft block" data-act="adddoc">＋ Add a doctor</button>
     </div>
 
-    <div class="panel" style="--c:var(--c-teal)"><h3>${ic("pill")}My pharmacies</h3>
+    <div class="panel" style="--c:var(--c-teal)"><h3>${ic("pharmacy")}My pharmacies</h3>
       ${p.pharmacies.map((x,i)=>{ const f = usedBy("ph", x.id); return `<div class="contact">
         <div class="contact-head">${esc(x.name||"New pharmacy")}<button class="link-btn" data-act="rmph" data-i="${i}">Remove</button></div>
         <div class="field"><label>Name</label><input data-p="pharmacies.${i}.name" value="${esc(x.name)}" placeholder="CVS on Broad St"></div>
@@ -753,7 +753,7 @@ function renderMe(){
   const p = state.profile;
   const head = `<div class="mascot-head"><img src="img/m-clipboard.webp" alt=""><div><h2>About me</h2>
     <p class="sub">Everything saves automatically, only on this device.</p></div></div>
-    <div class="seg subtabs" role="tablist"><button role="tab" data-act="metab" data-t="info" class="${meTab==="info"?"on":""}" aria-selected="${meTab==="info"}">My info</button><button role="tab" data-act="metab" data-t="care" class="${meTab==="care"?"on":""}" aria-selected="${meTab==="care"}">Care team</button></div>`;
+    <div class="seg subtabs" role="tablist"><button role="tab" data-act="metab" data-t="info" class="${meTab==="info"?"on":""}" aria-selected="${meTab==="info"}">My info</button><button role="tab" data-act="metab" data-t="care" class="${meTab==="care"?"on":""}" aria-selected="${meTab==="care"}">${ic("team",20)} Care team</button></div>`;
   if(meTab==="care"){ $("#tab-me").innerHTML = head + careTeamHTML(); return; }
   $("#tab-me").innerHTML = head + `
 
@@ -788,7 +788,7 @@ function renderMe(){
       <button class="btn soft block" data-act="addcontact">＋ Add emergency contact</button>
     </div>
 
-    <button class="btn soft block" data-act="metab" data-t="care" style="margin-bottom:14px">${ic("calendar")}Doctors, pharmacies &amp; insurance →</button>
+    <button class="btn soft block" data-act="metab" data-t="care" style="margin-bottom:14px">${ic("team")}Doctors, pharmacies &amp; insurance →</button>
 
     <div class="panel" style="--c:var(--c-coral)"><h3>📝 Other notes</h3>
       <div class="field" style="margin:0"><textarea data-p="notes" placeholder="Pacemaker, implants, language, special instructions…">${esc(p.notes)}</textarea></div>
