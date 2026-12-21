@@ -267,6 +267,9 @@ details.past summary{cursor:pointer;font-weight:800;color:var(--muted);margin:14
 .dose-t span{font-size:13.5px;color:var(--muted)}
 .when{font-size:12.5px;color:var(--muted);text-align:right;flex:none}
 .dose.taken .when{color:var(--c-teal);font-weight:700}
+.clocks{display:grid;gap:8px;margin-top:10px}.clock{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}.clock[hidden]{display:none}.clock input{width:auto;padding:8px}.clock .ic{width:20px;height:20px;margin-right:4px}
+.clk{color:var(--c-violet);font-weight:800}
+.tag.t-days{background:color-mix(in srgb,var(--c-blue) 14%,transparent)}
 .qr{background:#fff;padding:8px;border-radius:12px;width:min(260px,100%);margin:4px auto 0}
 .qr svg{display:block;width:100%;height:auto}
 .qr-box{text-align:center}
@@ -367,8 +370,8 @@ function normalize(d){
   if(!CC[p.country]) p.country = guessCountry();
   [p.doctor, p.pharmacy, p.insurance, ...p.contacts].forEach(o=>fixPhone(o, p.country));
   const meds = Array.isArray(d.meds) ? d.meds.map(m=>Object.assign(
-    {id:uid(),name:"",dose:"",freq:"",times:[],reason:"",prescriber:"",start:"",color:COLORS[0],active:true,pillsLeft:"",perDay:"",countDate:""}, m,
-    {times:Array.isArray(m.times)?m.times:[]})) : [];
+    {id:uid(),name:"",dose:"",freq:"",times:[],reason:"",prescriber:"",start:"",color:COLORS[0],active:true,pillsLeft:"",perDay:"",countDate:"",days:[],clock:{}}, m,
+    {times:Array.isArray(m.times)?m.times:[], days:Array.isArray(m.days)?m.days.map(Number).filter(n=>n>=0&&n<7):[], clock:(m.clock&&typeof m.clock==="object")?m.clock:{}})) : [];
   const log = (d.log && typeof d.log==="object" && !Array.isArray(d.log)) ? d.log : {};
   return {profile:p, meds, updated:d.updated||null, reviewed:d.reviewed||d.updated||null, log};
 }
@@ -397,12 +400,27 @@ function applyTheme(t){
 function todayKey(d){ d = d || new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function keyToDate(k){ const [y,m,dd] = k.split("-").map(Number); return new Date(y,m-1,dd); }
 function daysSince(k){ if(!k) return 0; return Math.round((keyToDate(todayKey()) - keyToDate(k))/864e5); }
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function everyDay(m){ return !m.days || !m.days.length || m.days.length===7; }
+function takesOn(m, wd){ return everyDay(m) || m.days.includes(wd); }
+function daysText(m){
+  if(everyDay(m)) return "Every day";
+  const s = [...m.days].sort((a,b)=>a-b);
+  if(s.join()==="1,2,3,4,5") return "Weekdays";
+  if(s.join()==="0,6") return "Weekends";
+  return s.map(d=>DAYS[d]).join(", ");
+}
+function fmtClock(t){
+  if(!t) return ""; const [hh,mm] = t.split(":").map(Number); if(isNaN(hh)) return "";
+  return new Date(2000,0,1,hh,mm||0).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+}
 function perDayOf(m){ return +m.perDay>0 ? +m.perDay : (m.times.filter(t=>t!=="asneeded").length || 1); }
+function avgPerDay(m){ return perDayOf(m) * (everyDay(m) ? 7 : m.days.length) / 7; }
 function pillsNow(m){
   if(m.pillsLeft==="" || m.pillsLeft==null || isNaN(+m.pillsLeft)) return null;
-  return Math.max(0, Math.round((+m.pillsLeft - perDayOf(m)*daysSince(m.countDate)) * 10) / 10);
+  return Math.max(0, Math.round((+m.pillsLeft - avgPerDay(m)*daysSince(m.countDate)) * 10) / 10);
 }
-function daysLeft(m){ const n = pillsNow(m); return n==null ? null : Math.floor(n / perDayOf(m)); }
+function daysLeft(m){ const n = pillsNow(m); return n==null ? null : Math.floor(n / avgPerDay(m)); }
 function lowMeds(){ return activeMeds().filter(m=>{ const d = daysLeft(m); return d!==null && d<=7; }); }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -563,36 +581,41 @@ function alertsHTML(){
 
 /* ----- Today tab ----- */
 const SLOTS = [{k:"morning",i:"sunrise",l:"Morning"},{k:"noon",i:"sun",l:"Midday"},{k:"evening",i:"sunset",l:"Evening"},{k:"bedtime",i:"moon",l:"Bedtime"},{k:"anytime",i:"pill",l:"Anytime today"}];
-function scheduleFor(){
+function scheduleFor(date){
+  const wd = (date || new Date()).getDay();
   const out = {}; SLOTS.forEach(s=>out[s.k]=[]);
-  const prn = [];
+  const prn = [], off = [];
   activeMeds().forEach(m=>{
+    if(!takesOn(m, wd)){ off.push(m); return; }
     const t = m.times.filter(x=>x!=="asneeded");
     if(t.length) t.forEach(k=>out[k] && out[k].push(m));
     else if(m.times.includes("asneeded")) prn.push(m);
     else out.anytime.push(m);
   });
-  return {out, prn};
+  SLOTS.forEach(s=>out[s.k].sort((a,b)=>(a.clock[s.k]||"99").localeCompare(b.clock[s.k]||"99")));
+  return {out, prn, off};
 }
 function dayDone(day, sched){
   const log = state.log[day] || {}; let total=0, done=0;
   SLOTS.forEach(s=>sched.out[s.k].forEach(m=>{ total++; if(log[m.id+"@"+s.k]) done++; }));
   return {total, done};
 }
-function streak(sched){
+function streak(){
+  const keys = Object.keys(state.log||{}).sort(); if(!keys.length) return 0;
+  const first = keys[0], prev = d=>new Date(d.getFullYear(), d.getMonth(), d.getDate()-1);
   let n = 0, d = new Date();
-  const today = dayDone(todayKey(d), sched);
-  if(!today.total) return 0;
-  if(today.done < today.total) d = new Date(d.getTime()-864e5);
-  for(let i=0;i<400;i++){
-    const r = dayDone(todayKey(d), sched);
-    if(r.total && r.done===r.total){ n++; d = new Date(d.getTime()-864e5); } else break;
+  const t = dayDone(todayKey(d), scheduleFor(d));
+  if(t.total && t.done < t.total) d = prev(d);
+  while(todayKey(d) >= first){
+    const r = dayDone(todayKey(d), scheduleFor(d));
+    if(r.total){ if(r.done===r.total) n++; else break; }
+    d = prev(d);
   }
   return n;
 }
 function renderToday(){
   const sched = scheduleFor(), day = todayKey(), log = state.log[day] || {};
-  const {total, done} = dayDone(day, sched), st = streak(sched);
+  const {total, done} = dayDone(day, sched), st = streak();
   const pct = total ? Math.round(done/total*100) : 0;
   const nice = new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
   if(!activeMeds().length){
@@ -608,10 +631,11 @@ function renderToday(){
       <div class="prog"><span style="width:${pct}%"></span></div>
       ${done===total ? `<div class="all-done"><img src="img/m-thumbs.webp" alt=""><b>All done for today! 🎉</b></div>`:""}
     </div>`:""}
+    ${!total && !sched.prn.length ? `<div class="empty"><img class="hero" src="img/m-sleep.webp" alt="" style="max-width:170px"><b>Nothing scheduled today.</b><br>Enjoy the day off!</div>`:""}
     ${SLOTS.filter(s=>sched.out[s.k].length).map(s=>`<div class="slot"><h3>${ic(s.i,22)}${s.l}</h3>
-      ${sched.out[s.k].map(m=>{ const key=m.id+"@"+s.k, t=log[key];
+      ${sched.out[s.k].map(m=>{ const key=m.id+"@"+s.k, t=log[key], clk=fmtClock(m.clock[s.k]);
         return `<button class="dose ${t?"taken":""}" data-act="dose" data-key="${esc(key)}" style="--mc:${esc(m.color)}" aria-pressed="${!!t}">
-          <span class="check">${t?"✓":""}</span><span class="dose-t"><b>${esc(m.name)}</b>${medLine(m)?`<span>${esc(medLine(m))}</span>`:""}</span>
+          <span class="check">${t?"✓":""}</span><span class="dose-t"><b>${clk?`<span class="clk">${esc(clk)}</span> `:""}${esc(m.name)}</b>${medLine(m)?`<span>${esc(medLine(m))}</span>`:""}</span>
           <span class="when">${t?"Taken "+esc(t):"Tap when taken"}</span></button>`; }).join("")}
     </div>`).join("")}
     ${sched.prn.length ? `<div class="slot"><h3>${ic("pill",22)}As needed</h3>
@@ -619,6 +643,7 @@ function renderToday(){
         return `<div class="dose prn" style="--mc:${esc(m.color)}"><span class="dose-t"><b>${esc(m.name)}</b>${medLine(m)?`<span>${esc(medLine(m))}</span>`:""}<span>${c?`Taken ${c}× today`:"Not taken today"}</span></span>
           <span class="row">${c?`<button class="btn small soft" data-act="prn" data-id="${esc(m.id)}" data-d="-1" aria-label="Undo one">−</button>`:""}<button class="btn small teal" data-act="prn" data-id="${esc(m.id)}" data-d="1">Took one</button></span></div>`; }).join("")}
     </div>`:""}
+    ${sched.off.length ? `<details class="past"><summary>Not today (${sched.off.length})</summary>${sched.off.map(m=>`<div class="dose prn" style="--mc:${esc(m.color)};opacity:.75"><span class="dose-t"><b>${esc(m.name)}</b><span>${esc(daysText(m))}</span></span></div>`).join("")}</details>`:""}
     <p class="small-print">Resets every night at midnight. Checks are saved only on this device.</p>`;
 }
 
@@ -632,7 +657,7 @@ function medItem(m){
       ${medLine(m) ? `<div class="med-sub">${esc(medLine(m))}</div>`:""}
       ${m.reason ? `<div class="med-sub">For: ${esc(m.reason)}</div>`:""}
       ${(()=>{ const d = m.active ? daysLeft(m) : null; if(d===null) return ""; const cls = d<=3?"refill red":d<=7?"refill amber":"refill"; return `<div class="${cls}">${d<=0?"Out of pills: time to refill":"About "+d+" day"+(d===1?"":"s")+" left ("+pillsNow(m)+" pills)"}</div>`; })()}
-      ${(times.length||m.prescriber) ? `<div class="tags">${times.map(t=>`<span class="tag t-${t.k}">${ic(t.i)}${t.l}</span>`).join("")}${m.prescriber?`<span class="tag">👩‍⚕️ ${esc(m.prescriber)}</span>`:""}</div>`:""}
+      ${(times.length||m.prescriber||!everyDay(m)) ? `<div class="tags">${!everyDay(m)?`<span class="tag t-days">${ic("calendar")}${esc(daysText(m))}</span>`:""}${times.map(t=>`<span class="tag t-${t.k}">${ic(t.i)}${t.l}${m.clock[t.k]?" · "+esc(fmtClock(m.clock[t.k])):""}</span>`).join("")}${m.prescriber?`<span class="tag">👩‍⚕️ ${esc(m.prescriber)}</span>`:""}</div>`:""}
     </div>
   </div>`;
 }
@@ -757,7 +782,7 @@ function renderMore(){
 
 /* ===== med editor ===== */
 function openMedModal(id){
-  const m = id ? state.meds.find(x=>x.id===id) : {id:null,name:"",dose:"",freq:"",times:[],reason:"",prescriber:"",start:"",color:COLORS[state.meds.length%COLORS.length],active:true};
+  const m = id ? state.meds.find(x=>x.id===id) : {id:null,name:"",dose:"",freq:"",times:[],reason:"",prescriber:"",start:"",color:COLORS[state.meds.length%COLORS.length],active:true,days:[],clock:{}};
   if(!m) return;
   const modal = $("#modal");
   modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mtitle">
@@ -769,7 +794,13 @@ function openMedModal(id){
         <div class="field"><label for="m-freq">How often</label><input id="m-freq" name="freq" list="freqList" value="${esc(m.freq)}" placeholder="Once daily"></div>
       </div>
       <datalist id="freqList"><option>Once daily</option><option>Twice daily</option><option>Three times daily</option><option>Every other day</option><option>Weekly</option><option>As needed</option></datalist>
-      <div class="field"><label>When I take it</label><div class="timepick">${TIMES.map(t=>`<label class="tchip"><input type="checkbox" name="times" value="${t.k}" ${m.times.includes(t.k)?"checked":""}><span>${ic(t.i)}${t.l}</span></label>`).join("")}</div></div>
+      <div class="field"><label>Which days</label>
+        <div class="timepick days">${[1,2,3,4,5,6,0].map(i=>`<label class="tchip"><input type="checkbox" name="days" value="${i}" ${everyDay(m)||m.days.includes(i)?"checked":""}><span>${DAYS[i]}</span></label>`).join("")}</div>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="btn small soft" data-days="all">Every day</button><button type="button" class="btn small soft" data-days="wk">Weekdays</button><button type="button" class="btn small soft" data-days="we">Weekends</button></div>
+      </div>
+      <div class="field"><label>When I take it</label><div class="timepick">${TIMES.map(t=>`<label class="tchip"><input type="checkbox" name="times" value="${t.k}" ${m.times.includes(t.k)?"checked":""}><span>${ic(t.i)}${t.l}</span></label>`).join("")}</div>
+        <div class="clocks">${TIMES.filter(t=>t.k!=="asneeded").map(t=>`<label class="clock" data-slot="${t.k}" ${m.times.includes(t.k)?"":"hidden"}><span>${ic(t.i)}${t.l} time <span class="muted">(optional)</span></span><input type="time" name="clock_${t.k}" value="${esc(m.clock[t.k]||"")}"></label>`).join("")}</div>
+      </div>
       <div class="field"><label for="m-reason">What it's for</label><input id="m-reason" name="reason" value="${esc(m.reason)}" placeholder="e.g. Blood pressure"></div>
       <div class="grid2">
         <div class="field"><label for="m-pres">Prescribed by</label><input id="m-pres" name="prescriber" value="${esc(m.prescriber)}"></div>
@@ -789,6 +820,15 @@ function openMedModal(id){
     </form></div>`;
   modal.classList.remove("hidden");
   setTimeout(()=>{ if(!id) $("#m-name").focus(); }, 50);
+  const form = $("#medForm");
+  form.addEventListener("change", e=>{
+    if(e.target.name==="times"){ const c = form.querySelector(`.clock[data-slot="${e.target.value}"]`); if(c) c.hidden = !e.target.checked; }
+  });
+  form.addEventListener("click", e=>{
+    const b = e.target.closest("[data-days]"); if(!b) return;
+    const set = {all:[0,1,2,3,4,5,6], wk:[1,2,3,4,5], we:[0,6]}[b.dataset.days];
+    form.querySelectorAll('input[name="days"]').forEach(x=>x.checked = set.includes(+x.value));
+  });
   $("#medForm").addEventListener("submit", e=>{
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -798,6 +838,9 @@ function openMedModal(id){
       start:fd.get("start")||"", color:fd.get("color")||COLORS[0], active:fd.get("active")==="on",
       perDay:(fd.get("perDay")||"").trim()
     };
+    const dd = fd.getAll("days").map(Number);
+    data.days = (dd.length===0 || dd.length===7) ? [] : dd.sort((a,b)=>a-b);
+    data.clock = {}; data.times.forEach(k=>{ const v = fd.get("clock_"+k); if(v) data.clock[k] = v; });
     const pillsIn = (fd.get("pillsLeft")||"").trim(), shown = String(pillsNow(m)??"");
     if(pillsIn==="") { data.pillsLeft=""; data.countDate=""; }
     else if(pillsIn!==shown || !id || data.perDay!==m.perDay){ data.pillsLeft = pillsIn; data.countDate = todayKey(); }
@@ -819,7 +862,7 @@ function openER(){
     <div class="meta">${[p.dob?"DOB "+fmtDate(p.dob):"", a!==""?"Age "+a:"", p.bloodType?"Blood type "+p.bloodType:"", p.organDonor?"Organ donor":""].filter(Boolean).map(esc).join(" · ")}</div>
     <div class="er-box er-allergy"><h4>⚠️ Allergies</h4>${esc(allergyText())}</div>
     ${p.conditions.length?`<div class="er-box er-plain"><h4>Conditions</h4><ul>${p.conditions.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></div>`:""}
-    <div class="er-box er-plain"><h4>Medications (${meds.length})</h4>${meds.length?`<ul>${meds.map(m=>`<li><b>${esc(m.name)}</b>${medLine(m)?" — "+esc(medLine(m)):""}${m.reason?` <span class="muted">(${esc(m.reason)})</span>`:""}</li>`).join("")}</ul>`:"None listed"}</div>
+    <div class="er-box er-plain"><h4>Medications (${meds.length})</h4>${meds.length?`<ul>${meds.map(m=>`<li><b>${esc(m.name)}</b>${medLine(m)?" — "+esc(medLine(m)):""}${!everyDay(m)?" · "+esc(daysText(m)):""}${m.reason?` <span class="muted">(${esc(m.reason)})</span>`:""}</li>`).join("")}</ul>`:"None listed"}</div>
     ${p.contacts.length?`<div class="er-box er-plain"><h4>Emergency contacts</h4>${p.contacts.map(c=>`<div class="call"><span><b>${esc(c.name)}</b>${c.relation?" · "+esc(c.relation):""}<br>${esc(fmtFull(c))}</span>${c.phone?`<a href="${esc(telHref(c))}">📞 Call</a>`:""}</div>`).join("")}</div>`:""}
     ${(p.doctor.name||p.pharmacy.name||p.insurance.plan)?`<div class="er-box er-plain"><h4>Doctor, pharmacy & insurance</h4>
       ${p.doctor.name?`<div class="call"><span><b>Doctor</b> ${esc(p.doctor.name)}<br>${esc(fmtFull(p.doctor))}</span>${p.doctor.phone?`<a href="${esc(telHref(p.doctor))}">📞 Call</a>`:""}</div>`:""}
@@ -879,7 +922,7 @@ function summaryText(o){
   if(o.allergies) L.push("⚠️ Allergies: " + allergyText());
   if(o.meds){
     if(!onlyMeds) L.push("", "Medications:");
-    if(meds.length) meds.forEach(m=>L.push("• " + m.name + (medLine(m)?" — "+medLine(m):"") + (m.reason?" (for "+m.reason+")":"")));
+    if(meds.length) meds.forEach(m=>L.push("• " + m.name + (medLine(m)?" — "+medLine(m):"") + (!everyDay(m)?" · "+daysText(m):"") + (m.reason?" (for "+m.reason+")":"")));
     else L.push("• None listed");
   }
   if(o.conditions && p.conditions.length) L.push("", "Conditions: " + p.conditions.join(", "));
