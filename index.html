@@ -81,12 +81,16 @@ h2{font-size:22px;margin:10px 0 4px}
 .cs-grad{--bandimg:linear-gradient(90deg,#0b6fa4,#0f9d8a 55%,#6b5fc7);--bandimg2:linear-gradient(90deg,#6b5fc7,#e0623f);--bodyimg:linear-gradient(140deg,#f3f8ff,#eefaf6 50%,#f6f1ff);--fi:#0f2537}
 .face{color:var(--fi)}
 .front{background:var(--bandimg,linear-gradient(var(--b1),var(--b1))) top left/100% 34px no-repeat,var(--bodyimg,linear-gradient(var(--f1),var(--f1)))}
-.c-photo{position:absolute;top:44px;right:14px;width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.18);z-index:1}
-.has-photo .c-name,.has-photo .c-meta{padding-right:66px}
+.c-id{display:flex;align-items:center;gap:10px;margin:8px 0 6px}
+.c-idtxt{flex:1;min-width:0}
+.c-id .c-name{margin:0}.c-id .c-meta{margin:0}
+.c-photo{width:46px;height:46px;flex:none;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.2)}
+.face *,.face::before{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+@media (max-width:370px){.face{padding:11px 12px 8px}.c-name{font-size:19px}.c-meta,.c-line,.c-allergy,.c-meds{font-size:11px}.c-id{margin:6px 0 4px;gap:8px}.c-photo{width:40px;height:40px}.c-allergy{padding:4px 7px;margin-bottom:4px}.c-foot{font-size:9.5px}}
 .face::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.6) 50%,transparent 62%);transform:translateX(-120%)}
 .flip.shine .face::before{animation:shine .8s ease forwards}
 @keyframes shine{to{transform:translateX(120%)}}
-.front .c-top{color:#fff}.front .c-top .c-label{opacity:.95}.front .c-name{margin-top:8px}
+.front .c-top{color:#fff}.front .c-top .c-label{opacity:.95}
 .back{background:var(--bandimg2,linear-gradient(var(--b2),var(--b2))) top left/100% 34px no-repeat,var(--bodyimg,linear-gradient(var(--f2),var(--f2)));transform:rotateY(180deg)}
 .back .c-top{color:#fff}.back .c-top .c-label{opacity:.95}
 .face{border:1px solid var(--line)}
@@ -626,11 +630,10 @@ function frontHTML(){
   const p = state.profile, a = age(p.dob), c = p.contacts[0];
   const meta = [p.dob ? "DOB "+fmtDate(p.dob) : "", a!=="" ? "Age "+a : "", p.organDonor ? "Organ donor" : ""].filter(Boolean).join(" · ");
   const pf = PHOTOS["profile:face"];
-  return `<div class="face front ${pf?"has-photo":""}">
-    ${pf?`<img class="c-photo" src="${pf}" alt="">`:""}
+  return `<div class="face front">
     <div class="c-top"><span class="c-label">${ic("heart")}MEDICAL INFO</span>${p.bloodType && p.bloodType!=="Unknown" ? `<span class="badge red">${ic("blood",12)} ${esc(p.bloodType)}</span>`:""}</div>
-    <div class="c-name">${esc(p.name || "Your Name")}</div>
-    <div class="c-meta">${esc(meta || "Add your birthday in About Me")}${p.organDonor?" "+ic("donor",14):""}</div>
+    <div class="c-id"><div class="c-idtxt"><div class="c-name">${esc(p.name || "Your Name")}</div>
+    <div class="c-meta">${esc(meta || "Add your birthday in About Me")}${p.organDonor?" "+ic("donor",14):""}</div></div>${pf?`<img class="c-photo" src="${pf}" alt="">`:""}</div>
     <div class="c-allergy">${ic("allergy",13)} <b>Allergies:</b> ${esc(allergyText())}</div>
     ${p.conditions.length ? `<div class="c-line"><b>Conditions:</b> ${esc(p.conditions.join(", "))}</div>`:""}
     ${c ? `<div class="c-line"><b>Emergency:</b> ${esc(c.name)}${c.relation?" ("+esc(c.relation)+")":""} ${esc(fmtFull(c))}</div>`:""}
