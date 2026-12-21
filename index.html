@@ -301,7 +301,9 @@ details.past summary{cursor:pointer;font-weight:800;color:var(--muted);margin:14
 .kchip span{display:inline-block;padding:8px 12px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);font-size:14px;cursor:pointer}
 .kchip input:checked+span{background:var(--focus);border-color:var(--c-blue);font-weight:700}
 .kchip input:focus-visible+span{outline:2px solid var(--pink)}
-.kind-tag{font-size:12px;font-weight:700;background:var(--tag);border-radius:999px;padding:2px 8px;vertical-align:2px}
+.kind-tag{font-size:12px;font-weight:700;background:var(--tag);border-radius:999px;padding:2px 8px 2px 4px;vertical-align:2px;display:inline-flex;align-items:center;gap:3px}.kind-tag img{height:18px;width:auto}
+.kchip span{display:inline-flex!important;align-items:center;gap:6px}.kchip img{height:26px;width:auto}
+.kind-head .kh{display:flex;align-items:center;gap:8px}.kind-head img{height:40px;width:auto}
 .inv-group{margin-bottom:12px}.inv-group:last-child{margin-bottom:0}
 .inv-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0 6px;border-bottom:1.5px solid var(--line);margin-bottom:2px}
 .inv-list{list-style:none;margin:0;padding:0}
@@ -1092,7 +1094,7 @@ function medItem(m){
   return `<div class="med ${m.active?"":"stopped"}" style="--mc:${esc(m.color)}" data-edit="${esc(m.id)}" role="button" tabindex="0">
     ${photo(m,"pill") ? `<img class="thumb" src="${photo(m,"pill")}" alt="Photo of ${esc(m.name)}" data-view="${esc(m.id)}:pill" data-cap="${esc(m.name)}: pill">` : `<span class="pill" style="background:${esc(m.color)}"></span>`}
     <div style="flex:1;min-width:0">
-      <div class="med-name">${esc(m.name)}${m.kind&&m.kind!=="rx"?` <span class="kind-tag">${{vit:"🌿 Vitamin",otc:"🛒 OTC",inj:"💉 Shot"}[m.kind]||""}</span>`:""}</div>
+      <div class="med-name">${esc(m.name)}${m.kind&&m.kind!=="rx"?` <span class="kind-tag"><img src="img/f-${esc(m.kind)}.webp" alt="">${{vit:"Vitamin",otc:"OTC",inj:"Shot"}[m.kind]||""}</span>`:""}</div>
       ${medLine(m) ? `<div class="med-sub">${esc(medLine(m))}</div>`:""}
       ${m.reason ? `<div class="med-sub">For: ${esc(m.reason)}</div>`:""}
       ${(()=>{ const d = m.active ? daysLeft(m) : null; if(d===null) return ""; const cls = d<=3?"refill red":d<=7?"refill amber":"refill"; return `<div class="${cls}">${d<=0?"Out of pills: time to refill":"About "+d+" day"+(d===1?"":"s")+" left ("+pillsNow(m)+" pills)"}</div>`; })()}
@@ -1160,7 +1162,7 @@ function renderSupplies(){
     </div>
 
     <div class="panel" style="--c:var(--c-blue)"><h3>${ic("pill")}Everything I take</h3>
-      ${act.length ? KINDS.map(k=>{ const list = act.filter(m=>(m.kind||"rx")===k.k); return list.length ? `<div class="inv-group"><div class="inv-head"><b>${k.e} ${KIND_GROUP[k.k]}</b><span class="muted">${list.length}</span></div><ul class="inv-list">${list.map(invRow).join("")}</ul></div>` : ""; }).join("")
+      ${act.length ? KINDS.map(k=>{ const list = act.filter(m=>(m.kind||"rx")===k.k); return list.length ? `<div class="inv-group"><div class="inv-head kind-head"><span class="kh"><img src="img/f-${k.k}.webp" alt=""><b>${KIND_GROUP[k.k]}</b></span><span class="muted">${list.length}</span></div><ul class="inv-list">${list.map(invRow).join("")}</ul></div>` : ""; }).join("")
         : `<p class="muted inv-empty">No meds yet. Add them on the My meds tab.</p>`}
       <p class="muted" style="font-size:13px;margin:8px 0 0">Tap <b>Refilled</b> after you pick something up to update the count. To change a med's type, open it on the My meds tab.</p>
     </div>`;
@@ -1361,7 +1363,7 @@ function openMedModal(id){
     <div class="sheet-head"><h3 id="mtitle">${id?"Edit":"Add"} medication</h3><button class="x" data-act="close" aria-label="Close">×</button></div>
     <form id="medForm" autocomplete="off">
       <div class="field"><label for="m-name">Medication name *</label><input id="m-name" name="name" required value="${esc(m.name)}" placeholder="e.g. Lisinopril"></div>
-      <div class="field"><label>Type</label><div class="kinds">${KINDS.map(k=>`<label class="kchip"><input type="radio" name="kind" value="${k.k}" ${(m.kind||"rx")===k.k?"checked":""}><span>${k.e} ${k.l}</span></label>`).join("")}</div></div>
+      <div class="field"><label>Type</label><div class="kinds">${KINDS.map(k=>`<label class="kchip"><input type="radio" name="kind" value="${k.k}" ${(m.kind||"rx")===k.k?"checked":""}><span><img src="img/f-${k.k}.webp" alt="">${k.l}</span></label>`).join("")}</div></div>
       <div class="grid2">
         <div class="field"><label for="m-dose">Dose</label><input id="m-dose" name="dose" value="${esc(m.dose)}" placeholder="e.g. 10 mg"></div>
         <div class="field"><label for="m-freq">How often</label><input id="m-freq" name="freq" list="freqList" value="${esc(m.freq)}" placeholder="Once daily"></div>
