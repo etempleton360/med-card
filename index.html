@@ -86,6 +86,12 @@ h2{font-size:22px;margin:10px 0 4px}
 .c-id .c-name{margin:0}.c-id .c-meta{margin:0}
 .c-photo{width:46px;height:46px;flex:none;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.2)}
 .face *,.face::before{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+/* Safari-proof flip: swap which side is visible at the halfway point */
+.flip .front{visibility:visible;transition:visibility 0s linear .3s}
+.flip .back{visibility:hidden;transition:visibility 0s linear .3s}
+.flip.flipped .front{visibility:hidden}
+.flip.flipped .back{visibility:visible}
+@media (prefers-reduced-motion:reduce){.flip .front,.flip .back{transition:none!important}}
 @media (max-width:370px){.face{padding:11px 12px 8px}.c-name{font-size:19px}.c-meta,.c-line,.c-allergy,.c-meds{font-size:11px}.c-id{margin:6px 0 4px;gap:8px}.c-photo{width:40px;height:40px}.c-allergy{padding:4px 7px;margin-bottom:4px}.c-foot{font-size:9.5px}}
 .face::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.6) 50%,transparent 62%);transform:translateX(-120%)}
 .flip.shine .face::before{animation:shine .8s ease forwards}
@@ -94,7 +100,7 @@ h2{font-size:22px;margin:10px 0 4px}
 .back{background:var(--bandimg2,linear-gradient(var(--b2),var(--b2))) top left/100% 34px no-repeat,var(--bodyimg,linear-gradient(var(--f2),var(--f2)));transform:rotateY(180deg)}
 .back .c-top{color:#fff}.back .c-top .c-label{opacity:.95}
 .face{border:1px solid var(--line)}
-.c-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;letter-spacing:.08em;position:relative;z-index:1}
+.c-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;letter-spacing:.08em}
 .c-label{opacity:.75}
 .badge{background:#fff;color:#0f2537;border-radius:999px;padding:3px 9px;font-size:11.5px;letter-spacing:0;font-weight:800}
 .badge.red{color:#c62828}
