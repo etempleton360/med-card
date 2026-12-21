@@ -294,6 +294,29 @@ details.past summary{cursor:pointer;font-weight:800;color:var(--muted);margin:14
 .clocks{display:grid;gap:8px;margin-top:10px}.clock{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}.clock[hidden]{display:none}.clock input{width:auto;padding:8px}.clock .ic{width:20px;height:20px;margin-right:4px}
 .clk{color:var(--c-violet);font-weight:800}
 .sev-hi{font-weight:900;text-decoration:underline}
+.meds-sub{margin:0 0 14px}.seg.subtabs.meds-sub button.on{background:var(--c-teal)}
+.badge-dot{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:999px;background:var(--c-red);color:#fff;font-size:12px;padding:0 6px;margin-left:2px}
+.kinds{display:flex;flex-wrap:wrap;gap:7px}
+.kchip input{position:absolute;opacity:0;pointer-events:none}
+.kchip span{display:inline-block;padding:8px 12px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);font-size:14px;cursor:pointer}
+.kchip input:checked+span{background:var(--focus);border-color:var(--c-blue);font-weight:700}
+.kchip input:focus-visible+span{outline:2px solid var(--pink)}
+.kind-tag{font-size:12px;font-weight:700;background:var(--tag);border-radius:999px;padding:2px 8px;vertical-align:2px}
+.inv-group{margin-bottom:12px}.inv-group:last-child{margin-bottom:0}
+.inv-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0 6px;border-bottom:1.5px solid var(--line);margin-bottom:2px}
+.inv-list{list-style:none;margin:0;padding:0}
+.inv-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);min-height:52px}
+.inv-row:last-child{border-bottom:0}
+.inv-sub{padding:0 0 8px 19px;border-bottom:1px solid var(--line)}
+.inv-name{flex:1;min-width:0;font-size:15px}
+.inv-st{flex:none;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 9px;background:var(--surface2);color:var(--muted)}
+.inv-st.ok{background:color-mix(in srgb,var(--c-teal) 15%,transparent);color:var(--c-teal)}
+.inv-st.amber{background:color-mix(in srgb,var(--c-amber) 20%,transparent);color:var(--c-amber)}
+.inv-st.red{background:color-mix(in srgb,var(--c-red) 16%,transparent);color:var(--c-red)}
+.inv-empty{margin:4px 0;font-size:14.5px}
+.shop-chk{flex:1;display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer;font-size:15px}
+.shop-chk input{width:22px;height:22px;flex:none;accent-color:var(--c-teal)}
+.inv-row.got .shop-chk span{text-decoration:line-through;opacity:.55}
 .al-cappy{display:flex;align-items:center;gap:12px;margin:-2px 0 12px}.al-cappy img{width:62px;height:auto;flex:none;animation:float 4s ease-in-out infinite}.al-cappy p{margin:0;font-size:14px;color:var(--label)}
 .al-row{border:1.5px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--surface)}
 .al-row.sev-mild{border-left-color:var(--c-amber)}.al-row.sev-moderate{border-left-color:var(--c-coral)}.al-row.sev-severe{border-left-color:var(--c-red);background:color-mix(in srgb,var(--c-red) 7%,var(--surface))}
@@ -533,11 +556,11 @@ function normalize(d){
   if(!CC[p.country]) p.country = guessCountry();
   [...p.doctors, ...p.pharmacies, p.insurance, ...p.contacts].forEach(o=>fixPhone(o, p.country));
   const meds = Array.isArray(d.meds) ? d.meds.map(m=>Object.assign(
-    {id:uid(),name:"",dose:"",freq:"",times:[],reason:"",prescriber:"",start:"",color:COLORS[0],active:true,pillsLeft:"",perDay:"",countDate:"",days:[],clock:{},prescriberId:"",pharmacyId:""}, m,
+    {id:uid(),name:"",dose:"",freq:"",times:[],reason:"",prescriber:"",start:"",color:COLORS[0],active:true,pillsLeft:"",perDay:"",countDate:"",days:[],clock:{},prescriberId:"",pharmacyId:"",kind:"rx"}, m,
     {times:Array.isArray(m.times)?m.times:[], days:Array.isArray(m.days)?m.days.map(Number).filter(n=>n>=0&&n<7):[], clock:(m.clock&&typeof m.clock==="object")?m.clock:{}})) : [];
   meds.forEach(m=>{ if(!m.prescriberId && m.prescriber){ const doc = p.doctors.find(x=>x.name.trim().toLowerCase()===m.prescriber.trim().toLowerCase()); if(doc) m.prescriberId = doc.id; } });
   const log = (d.log && typeof d.log==="object" && !Array.isArray(d.log)) ? d.log : {};
-  return {profile:p, meds, updated:d.updated||null, reviewed:d.reviewed||d.updated||null, log, lastBackup:d.lastBackup||null};
+  return {profile:p, meds, updated:d.updated||null, reviewed:d.reviewed||d.updated||null, log, lastBackup:d.lastBackup||null, shopDone:(d.shopDone&&typeof d.shopDone==="object")?d.shopDone:{}, shopExtra:Array.isArray(d.shopExtra)?d.shopExtra:[]};
 }
 let state = load();
 let storageOK = true;
@@ -873,7 +896,7 @@ function renderWizard(anim){
 function wizAddMed(){
   const n = ($("#wz-mname")||{}).value||""; if(!n.trim()){ $("#wz-mname").focus(); toast("Type a med name first"); return; }
   const times = [...document.querySelectorAll('#wizard input[name="wzt"]:checked')].map(x=>x.value);
-  state.meds.push({id:uid(), name:n.trim(), dose:(($("#wz-mdose")||{}).value||"").trim(), freq:times.includes("asneeded")?"As needed":"", times, reason:"", prescriber:"", start:"", color:COLORS[state.meds.length%COLORS.length], active:true, pillsLeft:"", perDay:"", countDate:"", days:[], clock:{}, prescriberId:"", pharmacyId:""});
+  state.meds.push({id:uid(), name:n.trim(), dose:(($("#wz-mdose")||{}).value||"").trim(), freq:times.includes("asneeded")?"As needed":"", times, reason:"", prescriber:"", start:"", color:COLORS[state.meds.length%COLORS.length], active:true, pillsLeft:"", perDay:"", countDate:"", days:[], clock:{}, prescriberId:"", pharmacyId:"", kind:"rx"});
   save(); renderWizard(); toast("Added 💊"); const i = $("#wz-mname"); if(i) i.focus();
 }
 
@@ -909,7 +932,7 @@ window.addEventListener("appinstalled", ()=>{ deferredInstall = null; toast("Ins
 function alertsHTML(){
   let out = installHTML();
   const low = lowMeds();
-  if(low.length) out += `<div class="alert amber"><img class="alert-mascot" src="img/m-refill.webp" alt=""><div><b>Running low</b><br>${low.map(m=>{ const d=daysLeft(m), ph=pharmacyOf(m); return `<div class="low-row"><span>${esc(m.name)} — ${d<=0?"out now":d===1?"1 day left":d+" days left"}</span>${ph&&ph.phone?`<a class="mini-call" href="${esc(telHref(ph))}">📞 Call ${esc(ph.name||"pharmacy")}</a>`:""}</div>`; }).join("")}<div class="muted" style="font-size:13px;margin-top:4px">After you refill, update the pill count on the med.</div></div></div>`;
+  if(low.length) out += `<div class="alert amber"><img class="alert-mascot" src="img/m-refill.webp" alt=""><div><b>Running low</b><br>${low.map(m=>{ const d=daysLeft(m), ph=pharmacyOf(m); return `<div class="low-row"><span>${esc(m.name)} — ${d<=0?"out now":d===1?"1 day left":d+" days left"}</span>${ph&&ph.phone?`<a class="mini-call" href="${esc(telHref(ph))}">📞 Call ${esc(ph.name||"pharmacy")}</a>`:""}</div>`; }).join("")}<div class="row" style="margin-top:6px;align-items:center;flex-wrap:wrap"><button class="btn small soft" data-act="gosupplies">Open supplies list</button></div></div></div>`;
   const snooze = (()=>{ try{ return localStorage.getItem("medcard.backupSnooze"); }catch(e){ return null; } })();
   const since = state.lastBackup ? daysSince(todayKey(new Date(state.lastBackup))) : (state.reviewed ? daysSince(todayKey(new Date(state.reviewed))) : 0);
   if((state.profile.name || state.meds.length) && since >= (state.lastBackup ? 30 : 7) && !(snooze && daysSince(snooze) < 7)){
@@ -1069,7 +1092,7 @@ function medItem(m){
   return `<div class="med ${m.active?"":"stopped"}" style="--mc:${esc(m.color)}" data-edit="${esc(m.id)}" role="button" tabindex="0">
     ${photo(m,"pill") ? `<img class="thumb" src="${photo(m,"pill")}" alt="Photo of ${esc(m.name)}" data-view="${esc(m.id)}:pill" data-cap="${esc(m.name)}: pill">` : `<span class="pill" style="background:${esc(m.color)}"></span>`}
     <div style="flex:1;min-width:0">
-      <div class="med-name">${esc(m.name)}</div>
+      <div class="med-name">${esc(m.name)}${m.kind&&m.kind!=="rx"?` <span class="kind-tag">${{vit:"🌿 Vitamin",otc:"🛒 OTC",inj:"💉 Shot"}[m.kind]||""}</span>`:""}</div>
       ${medLine(m) ? `<div class="med-sub">${esc(medLine(m))}</div>`:""}
       ${m.reason ? `<div class="med-sub">For: ${esc(m.reason)}</div>`:""}
       ${(()=>{ const d = m.active ? daysLeft(m) : null; if(d===null) return ""; const cls = d<=3?"refill red":d<=7?"refill amber":"refill"; return `<div class="${cls}">${d<=0?"Out of pills: time to refill":"About "+d+" day"+(d===1?"":"s")+" left ("+pillsNow(m)+" pills)"}</div>`; })()}
@@ -1087,11 +1110,87 @@ function careRow(m){
     ${pn ? `<div class="care-line"><span>${ic("doctor",18)} Prescribed by <b>${esc(pn)}</b></span>${doc&&doc.phone?`<a class="mini-call" href="${esc(telHref(doc))}">📞 Office</a>`:""}</div>`:""}
   </div>`;
 }
+const KINDS = [{k:"rx",e:"℞",l:"Prescription"},{k:"inj",e:"💉",l:"Injection / shot"},{k:"otc",e:"🛒",l:"Over the counter"},{k:"vit",e:"🌿",l:"Vitamin / supplement"}];
+const KIND_GROUP = {rx:"Prescriptions",inj:"Injections & shots",otc:"Over the counter",vit:"Vitamins & supplements"};
+let medsTab = "list";
+function invStatus(m){
+  const d = daysLeft(m), n = pillsNow(m);
+  if(d===null) return {c:"none", t:"Not tracked"};
+  if(d<=0) return {c:"red", t:"Out"};
+  return {c: d<=3?"red":d<=7?"amber":"ok", t: d+" day"+(d===1?"":"s")+" · "+n+" left"};
+}
+function isLow(m){ const d = daysLeft(m); return d!==null && d<=7; }
+function shopItems(){
+  return activeMeds().filter(m=>(m.kind==="otc"||m.kind==="vit") && isLow(m)).map(m=>({id:m.id, text:m.name+(m.dose?" "+m.dose:""), med:m}))
+    .concat(state.shopExtra.map(x=>({id:x.id, text:x.text, extra:true})));
+}
+function shopText(){
+  const items = shopItems().filter(i=>!state.shopDone[i.id]);
+  return "🛒 Shopping list\n" + (items.length ? items.map(i=>"☐ "+i.text).join("\n") : "Nothing needed right now");
+}
+function invRow(m){
+  const s = invStatus(m);
+  return `<li class="inv-row"><span class="dot" style="background:${esc(m.color)}"></span>
+    <span class="inv-name"><b>${esc(m.name)}</b>${m.dose?` <span class="muted">${esc(m.dose)}</span>`:""}</span>
+    <span class="inv-st ${s.c}">${s.t}</span>
+    <button class="btn small soft" data-act="refilled" data-id="${esc(m.id)}">Refilled</button></li>`;
+}
+function renderSupplies(){
+  const act = activeMeds();
+  const callLow = act.filter(m=>["rx","inj"].includes(m.kind||"rx") && isLow(m));
+  const groups = {};
+  callLow.forEach(m=>{ const ph = pharmacyOf(m), k = ph ? ph.id : "_none"; (groups[k] = groups[k] || {ph, meds:[]}).meds.push(m); });
+  const shop = shopItems();
+  return `
+    <div class="al-cappy"><img src="img/m-refill.webp" alt="Cappy holding a pill bottle"><p>Everything you take in one list. Add <b>pills on hand</b> to a med and I'll tell you when it's time to call or shop.</p></div>
+
+    <div class="panel" style="--c:var(--c-teal)"><h3>${ic("phone")}To call</h3>
+      ${callLow.length ? Object.values(groups).map(g=>`<div class="inv-group">
+          <div class="inv-head"><b>${g.ph ? esc(g.ph.name||"Pharmacy") : "No pharmacy set"}</b>${g.ph&&g.ph.phone?`<a class="mini-call" href="${esc(telHref(g.ph))}">📞 Call</a>`:g.ph?"":`<button class="link-btn" data-act="metabcare" style="color:var(--c-teal)">Add pharmacy</button>`}</div>
+          <ul class="inv-list">${g.meds.map(m=>`${invRow(m)}${photo(m,"label")?`<li class="inv-sub"><button class="label-chip" data-view="${esc(m.id)}:label" data-cap="${esc(m.name)}: bottle label">${ic("bottle",16)} Rx label for ${esc(m.name)}</button></li>`:""}`).join("")}</ul></div>`).join("")
+        : `<p class="muted inv-empty">✅ No prescriptions running low.</p>`}
+    </div>
+
+    <div class="panel" style="--c:var(--c-amber)"><h3>${ic("bottle")}To buy</h3>
+      ${shop.length ? `<ul class="inv-list shop">${shop.map(i=>`<li class="inv-row ${state.shopDone[i.id]?"got":""}"><label class="shop-chk"><input type="checkbox" data-shop="${esc(i.id)}" ${state.shopDone[i.id]?"checked":""}><span>${esc(i.text)}</span></label>
+          ${i.med?`<span class="inv-st ${invStatus(i.med).c}">${invStatus(i.med).t}</span><button class="btn small soft" data-act="refilled" data-id="${esc(i.id)}">Refilled</button>`:`<button class="link-btn" data-act="rmshop" data-id="${esc(i.id)}" aria-label="Remove ${esc(i.text)}">✕</button>`}</li>`).join("")}</ul>`
+        : `<p class="muted inv-empty">✅ No over-the-counter meds or vitamins running low.</p>`}
+      <div class="row" style="margin-top:10px"><input id="shop-add" placeholder="Add something else (e.g. bandages)" autocomplete="off"><button class="btn small" data-act="addshop">Add</button></div>
+      <div class="actions" style="margin:10px 0 0"><button class="btn small teal" data-act="copyshop">${ic("share",18)} Copy list</button><a class="btn small coral" href="${esc(smsHref(shopText()))}" style="text-decoration:none">${ic("chat",18)} Text list</a></div>
+    </div>
+
+    <div class="panel" style="--c:var(--c-blue)"><h3>${ic("pill")}Everything I take</h3>
+      ${act.length ? KINDS.map(k=>{ const list = act.filter(m=>(m.kind||"rx")===k.k); return list.length ? `<div class="inv-group"><div class="inv-head"><b>${k.e} ${KIND_GROUP[k.k]}</b><span class="muted">${list.length}</span></div><ul class="inv-list">${list.map(invRow).join("")}</ul></div>` : ""; }).join("")
+        : `<p class="muted inv-empty">No meds yet. Add them on the My meds tab.</p>`}
+      <p class="muted" style="font-size:13px;margin:8px 0 0">Tap <b>Refilled</b> after you pick something up to update the count. To change a med's type, open it on the My meds tab.</p>
+    </div>`;
+}
+function openRefill(id){
+  const m = state.meds.find(x=>x.id===id); if(!m) return;
+  const d = $("#confirm");
+  d.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" style="border-radius:24px;margin:16px;max-width:420px">
+    <h3 style="margin:0 0 6px">Refilled ${esc(m.name)}</h3>
+    <p class="muted" style="margin:0 0 12px;font-size:14px">How many pills do you have now? Count the new bottle plus any left in the old one.</p>
+    <div class="grid2"><div class="field"><label for="rf-n">Pills on hand</label><input id="rf-n" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 30"></div>
+    <div class="field"><label for="rf-pd">Pills per day</label><input id="rf-pd" type="number" inputmode="decimal" min="0" step="any" value="${esc(m.perDay)}" placeholder="${perDayOf(m)}"></div></div>
+    <div class="sheet-actions"><button class="btn soft" data-c="no">Cancel</button><button class="btn teal" data-c="yes">Save</button></div></div>`;
+  d.classList.remove("hidden");
+  setTimeout(()=>{ const i=$("#rf-n"); if(i) i.focus(); }, 50);
+  d.onclick = e=>{ e.stopPropagation(); const b = e.target.closest("[data-c]");
+    if(e.target===d || (b && b.dataset.c==="no")){ d.classList.add("hidden"); d.innerHTML=""; return; }
+    if(b && b.dataset.c==="yes"){ const v = $("#rf-n").value.trim(); if(v===""){ $("#rf-n").focus(); return; }
+      m.pillsLeft = v; m.perDay = $("#rf-pd").value.trim(); m.countDate = todayKey(); delete state.shopDone[m.id];
+      save(); d.classList.add("hidden"); d.innerHTML=""; render(currentTab); toast("Updated 💊"); }
+  };
+}
 function renderMeds(){
   const act = activeMeds(), past = state.meds.filter(m=>!m.active);
+  const tabs = `<div class="seg subtabs meds-sub" role="tablist"><button role="tab" data-act="medstab" data-t="list" class="${medsTab==="list"?"on":""}" aria-selected="${medsTab==="list"}">My meds</button><button role="tab" data-act="medstab" data-t="supplies" class="${medsTab==="supplies"?"on":""}" aria-selected="${medsTab==="supplies"}">${ic("bottle",18)} Supplies${act.some(isLow)?` <span class="badge-dot">${act.filter(isLow).length}</span>`:""}</button></div>`;
+  if(medsTab==="supplies"){ $("#tab-meds").innerHTML = `<h2>Supplies</h2><p class="sub">What to call about, what to buy, and everything you take.</p>${tabs}${renderSupplies()}`; return; }
   $("#tab-meds").innerHTML = `
     <h2>My medications</h2>
     <p class="sub">Include vitamins and over-the-counter stuff too. Doctors want to know!</p>
+    ${tabs}
     <div class="actions" style="margin:0 0 14px"><button class="btn teal" data-act="addmed">＋ Add a medication</button><button class="btn soft" data-act="sharemeds">${ic("share")}Copy / text list</button></div>
     ${act.length ? act.map(medItem).join("") : `<div class="empty"><img class="hero" src="img/empty-meds.webp" alt="Pill mascot next to an empty pill organizer"><b>No medications yet.</b><br>Tap “Add a medication” to start.</div>`}
     ${past.length ? `<details class="past"><summary>Past medications (${past.length})</summary>${past.map(medItem).join("")}</details>`:""}
@@ -1262,6 +1361,7 @@ function openMedModal(id){
     <div class="sheet-head"><h3 id="mtitle">${id?"Edit":"Add"} medication</h3><button class="x" data-act="close" aria-label="Close">×</button></div>
     <form id="medForm" autocomplete="off">
       <div class="field"><label for="m-name">Medication name *</label><input id="m-name" name="name" required value="${esc(m.name)}" placeholder="e.g. Lisinopril"></div>
+      <div class="field"><label>Type</label><div class="kinds">${KINDS.map(k=>`<label class="kchip"><input type="radio" name="kind" value="${k.k}" ${(m.kind||"rx")===k.k?"checked":""}><span>${k.e} ${k.l}</span></label>`).join("")}</div></div>
       <div class="grid2">
         <div class="field"><label for="m-dose">Dose</label><input id="m-dose" name="dose" value="${esc(m.dose)}" placeholder="e.g. 10 mg"></div>
         <div class="field"><label for="m-freq">How often</label><input id="m-freq" name="freq" list="freqList" value="${esc(m.freq)}" placeholder="Once daily"></div>
@@ -1347,7 +1447,7 @@ function openMedModal(id){
       name:(fd.get("name")||"").trim(), dose:(fd.get("dose")||"").trim(), freq:(fd.get("freq")||"").trim(),
       times:fd.getAll("times"), reason:(fd.get("reason")||"").trim(), prescriberId:"", prescriber:m.prescriber||"", pharmacyId:fd.get("pharmacyId")||"",
       start:fd.get("start")||"", color:fd.get("color")||COLORS[0], active:fd.get("active")==="on",
-      perDay:(fd.get("perDay")||"").trim()
+      perDay:(fd.get("perDay")||"").trim(), kind:fd.get("kind")||"rx"
     };
     const pid = fd.get("prescriberId")||"";
     if(pid==="__text"){ data.prescriberId=""; data.prescriber=m.prescriber; }
@@ -1593,6 +1693,13 @@ document.addEventListener("click", e=>{
   else if(act==="wzaddmed") wizAddMed();
   else if(act==="wzrmmed"){ state.meds = state.meds.filter(m=>m.id!==b.dataset.id); save(); renderWizard(); }
   else if(act==="backuplater"){ try{ localStorage.setItem("medcard.backupSnooze", todayKey()); }catch(_){} renderCard(); }
+  else if(act==="gosupplies"){ medsTab="supplies"; showTab("meds"); }
+  else if(act==="medstab"){ medsTab = b.dataset.t; renderMeds(); window.scrollTo({top:0}); }
+  else if(act==="refilled") openRefill(b.dataset.id);
+  else if(act==="addshop"){ const i=$("#shop-add"), v=(i&&i.value||"").trim(); if(v){ state.shopExtra.push({id:"x"+uid(), text:v}); save(); renderMeds(); const j=$("#shop-add"); if(j) j.focus(); } }
+  else if(act==="rmshop"){ state.shopExtra = state.shopExtra.filter(x=>x.id!==b.dataset.id); delete state.shopDone[b.dataset.id]; save(); renderMeds(); }
+  else if(act==="copyshop"){ navigator.clipboard.writeText(shopText()).then(()=>toast("Shopping list copied 📋"),()=>toast("Couldn't copy on this browser")); }
+  else if(act==="metabcare"){ meTab="care"; showTab("me"); }
   else if(act==="er") openER();
   else if(act==="dose"){
     const day = b.dataset.day || todayKey(); state.log[day] = state.log[day] || {};
@@ -1638,6 +1745,7 @@ document.addEventListener("keydown", e=>{
   if(e.key==="Escape"){ if(!$("#viewer").hidden) closeViewer(); else if(!$("#er").hidden) closeER(); else closeModal(); }
   if(e.key==="Enter" && e.target.dataset && e.target.dataset.chip){ e.preventDefault(); addChip(e.target.dataset.chip); }
   if(e.key==="Enter" && (e.target.id==="wz-mname"||e.target.id==="wz-mdose")){ e.preventDefault(); wizAddMed(); }
+  if(e.key==="Enter" && e.target.id==="shop-add"){ e.preventDefault(); const v=e.target.value.trim(); if(v){ state.shopExtra.push({id:"x"+uid(), text:v}); save(); renderMeds(); const j=$("#shop-add"); if(j) j.focus(); } }
   if((e.key==="Enter"||e.key===" ") && e.target.dataset && e.target.dataset.edit){ e.preventDefault(); openMedModal(e.target.dataset.edit); }
 });
 
@@ -1667,6 +1775,9 @@ function onField(e){
     o.phone = cleanDigits(o.cc, t.value);
     if(e.type==="input"){ const f = fmtLocal(o.cc, o.phone); if(t.value!==f) t.value = f; }
     saveSoon();
+  } else if(t.dataset.shop!==undefined && e.type==="change"){
+    if(t.checked) state.shopDone[t.dataset.shop] = true; else delete state.shopDone[t.dataset.shop];
+    save(); const li = t.closest(".inv-row"); if(li) li.classList.toggle("got", t.checked);
   } else if(t.dataset.al!==undefined){
     const a = state.profile.allergies[+t.dataset.al]; if(a){ a.reaction = t.value; saveSoon(); }
   } else if(t.dataset.c){
