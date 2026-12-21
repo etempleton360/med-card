@@ -294,6 +294,7 @@ details.past summary{cursor:pointer;font-weight:800;color:var(--muted);margin:14
 .clocks{display:grid;gap:8px;margin-top:10px}.clock{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}.clock[hidden]{display:none}.clock input{width:auto;padding:8px}.clock .ic{width:20px;height:20px;margin-right:4px}
 .clk{color:var(--c-violet);font-weight:800}
 .sev-hi{font-weight:900;text-decoration:underline}
+.al-cappy{display:flex;align-items:center;gap:12px;margin:-2px 0 12px}.al-cappy img{width:62px;height:auto;flex:none;animation:float 4s ease-in-out infinite}.al-cappy p{margin:0;font-size:14px;color:var(--label)}
 .al-row{border:1.5px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--surface)}
 .al-row.sev-mild{border-left-color:var(--c-amber)}.al-row.sev-moderate{border-left-color:var(--c-coral)}.al-row.sev-severe{border-left-color:var(--c-red);background:color-mix(in srgb,var(--c-red) 7%,var(--surface))}
 .al-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
@@ -1171,6 +1172,7 @@ function renderMe(){
     </div>
 
     <div class="panel" style="--c:var(--c-red)"><h3>${ic("allergy")}Allergies</h3>
+      <div class="al-cappy"><img src="img/m-alert.webp" alt="Cappy holding a warning sign"><p>Responders check allergies first. Tap how bad each reaction is, and add what happens (like hives or trouble breathing).</p></div>
       ${allergyEditor()}
     </div>
 
