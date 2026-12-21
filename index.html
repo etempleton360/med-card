@@ -293,6 +293,42 @@ details.past summary{cursor:pointer;font-weight:800;color:var(--muted);margin:14
 .dose.taken .when{color:var(--c-teal);font-weight:700}
 .clocks{display:grid;gap:8px;margin-top:10px}.clock{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}.clock[hidden]{display:none}.clock input{width:auto;padding:8px}.clock .ic{width:20px;height:20px;margin-right:4px}
 .clk{color:var(--c-violet);font-weight:800}
+.sev-hi{font-weight:900;text-decoration:underline}
+.al-row{border:1.5px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--surface)}
+.al-row.sev-mild{border-left-color:var(--c-amber)}.al-row.sev-moderate{border-left-color:var(--c-coral)}.al-row.sev-severe{border-left-color:var(--c-red);background:color-mix(in srgb,var(--c-red) 7%,var(--surface))}
+.al-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sevs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.sevb{border:1.5px solid var(--line);background:var(--surface2);border-radius:10px;padding:8px 0;font-weight:700;cursor:pointer;color:var(--ink);font-size:14px;min-height:40px}
+.sevb.on.s-mild{background:var(--c-amber);border-color:var(--c-amber);color:#fff}
+.sevb.on.s-moderate{background:var(--c-coral);border-color:var(--c-coral);color:#fff}
+.sevb.on.s-severe{background:var(--c-red);border-color:var(--c-red);color:#fff}
+.er-al{margin:0;padding-left:20px}.er-al li{margin:4px 0}.er-al span{font-size:16px}
+.sevtag{display:inline-block;font-size:13px;font-weight:800;text-transform:uppercase;border-radius:6px;padding:1px 7px;color:#fff;vertical-align:2px}
+.sevtag.s-mild{background:#b97400}.sevtag.s-moderate{background:#c4502e}.sevtag.s-severe{background:#b3171f}
+.wizard{position:fixed;inset:0;z-index:85;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom))}
+.wizard[hidden]{display:none}
+.wz-inner{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.wz-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;min-height:36px}
+.dots{display:flex;gap:6px}.dots span{width:9px;height:9px;border-radius:50%;background:var(--line);transition:.3s}
+.dots span.done{background:var(--c-teal)}.dots span.on{background:var(--c-coral);width:24px;border-radius:999px}
+.wz-skip{color:var(--muted)!important}
+.wz-step{flex:1}
+.wz-step.fwd{animation:wzin .35s cubic-bezier(.2,.8,.2,1)}.wz-step.back{animation:wzback .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes wzin{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+@keyframes wzback{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+.wz-cappy{display:flex;align-items:flex-end;gap:10px;margin:6px 0 16px}
+.wz-cappy img{width:96px;height:auto;flex:none;animation:float 3.5s ease-in-out infinite}
+.bubble{position:relative;background:var(--surface);border:1.5px solid var(--line);border-radius:18px 18px 18px 4px;padding:12px 14px;font-size:16px;line-height:1.4;margin-bottom:30px;box-shadow:0 4px 14px var(--shadow)}
+.wz-big img{display:block;width:100%;max-width:380px;margin:0 auto;animation:float 4.5s ease-in-out infinite}
+.wz-photo{display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px 0}
+.avatar.big{width:150px;height:150px;font-size:14px}
+.wz-meds{display:grid;gap:6px;margin-bottom:12px}
+.wz-med{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border:1.5px solid var(--line);border-left:6px solid var(--mc);border-radius:12px;padding:10px 12px;font-size:15px}
+.wz-add{background:var(--surface2);border:1.5px dashed var(--line);border-radius:14px;padding:12px}
+.wz-steps{font-size:16px;line-height:1.7;padding-left:22px}
+.wz-done-note{font-size:16px;font-weight:700;text-align:center}
+.wz-nav{position:sticky;bottom:0;display:flex;justify-content:space-between;gap:10px;padding:14px 0 4px;background:linear-gradient(transparent,var(--bg) 30%)}
+.wz-nav .btn{min-width:120px;flex:1;max-width:220px}.wz-nav .btn:only-child{margin-left:auto}
 #splash{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#0b6fa4,#08537b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font:800 26px/1.2 system-ui,-apple-system,sans-serif;transition:opacity .45s ease}
 #splash.hide{opacity:0;pointer-events:none}
 #splash .sp-icon{width:84px;height:84px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
@@ -430,6 +466,7 @@ a.btn.small{text-decoration:none}
 <div id="modal" class="modal hidden"></div>
 <div id="confirm" class="modal hidden" style="align-items:center;z-index:80"></div>
 <div id="viewer" class="viewer" hidden></div>
+<div id="wizard" class="wizard" hidden></div>
 <div id="er" class="er" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printArea"></div>
@@ -488,6 +525,10 @@ function normalize(d){
   p.pharmacies = p.pharmacies.map(x=>Object.assign({id:uid(),name:"",phone:"",cc:"",notes:""}, x));
   p.insurance = Object.assign({}, b.profile.insurance, (d.profile||{}).insurance||{});
   ["allergies","conditions","contacts"].forEach(k=>{ if(!Array.isArray(p[k])) p[k]=[]; });
+  p.allergies = p.allergies.map(a=>{
+    if(typeof a==="string"){ const m = a.split(/\s[–—-]\s/); return {name:m[0].trim(), reaction:(m[1]||"").trim(), sev:""}; }
+    return Object.assign({name:"",reaction:"",sev:""}, a);
+  }).filter(a=>a.name);
   if(!CC[p.country]) p.country = guessCountry();
   [...p.doctors, ...p.pharmacies, p.insurance, ...p.contacts].forEach(o=>fixPhone(o, p.country));
   const meds = Array.isArray(d.meds) ? d.meds.map(m=>Object.assign(
@@ -495,7 +536,7 @@ function normalize(d){
     {times:Array.isArray(m.times)?m.times:[], days:Array.isArray(m.days)?m.days.map(Number).filter(n=>n>=0&&n<7):[], clock:(m.clock&&typeof m.clock==="object")?m.clock:{}})) : [];
   meds.forEach(m=>{ if(!m.prescriberId && m.prescriber){ const doc = p.doctors.find(x=>x.name.trim().toLowerCase()===m.prescriber.trim().toLowerCase()); if(doc) m.prescriberId = doc.id; } });
   const log = (d.log && typeof d.log==="object" && !Array.isArray(d.log)) ? d.log : {};
-  return {profile:p, meds, updated:d.updated||null, reviewed:d.reviewed||d.updated||null, log};
+  return {profile:p, meds, updated:d.updated||null, reviewed:d.reviewed||d.updated||null, log, lastBackup:d.lastBackup||null};
 }
 let state = load();
 let storageOK = true;
@@ -523,6 +564,7 @@ function todayKey(d){ d = d || new Date(); return d.getFullYear()+"-"+String(d.g
 function keyToDate(k){ const [y,m,dd] = k.split("-").map(Number); return new Date(y,m-1,dd); }
 function daysSince(k){ if(!k) return 0; return Math.round((keyToDate(todayKey()) - keyToDate(k))/864e5); }
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function isPRNText(s){ return /\b(prn|as[\s-]?needed)\b/i.test(String(s||"")); }
 function everyDay(m){ return !m.days || !m.days.length || m.days.length===7; }
 function takesOn(m, wd){ return everyDay(m) || m.days.includes(wd); }
 function daysText(m){
@@ -608,9 +650,25 @@ function phoneField(path, label){
     <input type="tel" inputmode="tel" autocomplete="off" data-ph="${path}" value="${esc(fmtLocal(o.cc,o.phone))}" placeholder="${esc(ex)}" aria-label="${esc(label)}">
   </div></div>`;
 }
+const SEVS = [{k:"mild",l:"Mild"},{k:"moderate",l:"Moderate"},{k:"severe",l:"Severe"}];
+function allergyHTML(){
+  const p = state.profile;
+  if(!p.allergies.length) return esc(p.noAllergies ? "No known allergies (NKA)" : "None listed");
+  return p.allergies.map(a=>`<span class="${a.sev==="severe"?"sev-hi":""}">${esc(a.name)}${a.sev==="severe"?" (SEVERE)":""}</span>`).join(", ");
+}
+function allergyEditor(){
+  const p = state.profile;
+  return `${p.allergies.map((a,i)=>`<div class="al-row sev-${a.sev||"none"}">
+      <div class="al-top"><b>${esc(a.name)}</b><button class="link-btn" data-act="rmal" data-i="${i}" aria-label="Remove ${esc(a.name)}">Remove</button></div>
+      <div class="sevs" role="group" aria-label="How severe">${SEVS.map(s=>`<button type="button" class="sevb s-${s.k} ${a.sev===s.k?"on":""}" data-act="alsev" data-i="${i}" data-s="${s.k}" aria-pressed="${a.sev===s.k}">${s.l}</button>`).join("")}</div>
+      <input data-al="${i}" value="${esc(a.reaction)}" placeholder="Reaction: hives, swelling, trouble breathing…" aria-label="Reaction to ${esc(a.name)}">
+    </div>`).join("")}
+    <div class="row" style="margin-top:6px"><input id="chip-allergies" data-chip="allergies" placeholder="Add an allergy (e.g. Penicillin)" autocomplete="off"><button class="btn small" data-act="addchip" data-key="allergies">Add</button></div>
+    <label class="toggle" style="margin-top:10px"><input type="checkbox" data-p="noAllergies" ${p.noAllergies?"checked":""}> I have no known allergies</label>`;
+}
 function allergyText(){
   const p = state.profile;
-  if(p.allergies.length) return p.allergies.join(", ");
+  if(p.allergies.length) return p.allergies.map(a=>a.name + (a.sev ? " ("+a.sev+(a.reaction?", "+a.reaction:"")+")" : a.reaction ? " ("+a.reaction+")" : "")).join("; ");
   return p.noAllergies ? "No known allergies (NKA)" : "None listed";
 }
 function ask(msg, yes, danger){
@@ -640,7 +698,7 @@ function frontHTML(){
     <div class="c-top"><span class="c-label">${ic("heart")}MEDICAL INFO</span>${p.bloodType && p.bloodType!=="Unknown" ? `<span class="badge red">${ic("blood",12)} ${esc(p.bloodType)}</span>`:""}</div>
     <div class="c-id"><div class="c-idtxt"><div class="c-name">${esc(p.name || "Your Name")}</div>
     <div class="c-meta">${esc(meta || "Add your birthday in About Me")}${p.organDonor?" "+ic("donor",14):""}</div></div>${pf?`<img class="c-photo" src="${pf}" alt="">`:""}</div>
-    <div class="c-allergy">${ic("allergy",13)} <b>Allergies:</b> ${esc(allergyText())}</div>
+    <div class="c-allergy">${ic("allergy",13)} <b>Allergies:</b> ${allergyHTML()}</div>
     ${p.conditions.length ? `<div class="c-line"><b>Conditions:</b> ${esc(p.conditions.join(", "))}</div>`:""}
     ${c ? `<div class="c-line"><b>Emergency:</b> ${esc(c.name)}${c.relation?" ("+esc(c.relation)+")":""} ${esc(fmtFull(c))}</div>`:""}
     <div class="c-foot">${esc(updatedText())}</div>
@@ -678,7 +736,7 @@ function renderCard(){
     <h2>${isNew ? "Hi there! 👋" : "Your wallet card"}</h2>
     <p class="sub">${isNew ? "Make a little card with your meds and allergies, ready for any doctor visit or emergency." : "Tap the card to flip it."}</p>
     ${isNew ? `${installHTML()}<img class="hero" src="img/welcome.webp" alt="A smiling pill mascot holding up a medical wallet card">
-    <button class="btn block" data-go="me">✨ Set up my card</button>` : `
+    <button class="btn block" data-act="wizard">✨ Set up my card with Cappy</button>` : `
     ${alertsHTML()}
     <div class="scene"><div class="flip cs-${esc(p.cardStyle||"blue")}" id="flip" tabindex="0" role="button" aria-label="Flip card">${frontHTML()}${backHTML(6)}</div></div>
     <p class="hint">↻ Tap to flip</p>
@@ -751,6 +809,73 @@ function openViewer(key, caption){
 }
 function closeViewer(){ const v = $("#viewer"); v.hidden = true; v.innerHTML = ""; }
 
+/* ===== setup guide with Cappy ===== */
+const WIZ_KEY = "medcard.setupDone";
+let wizStep = 0;
+function wizOpen(){ const w = $("#wizard"); return w && !w.hidden; }
+const WIZ = [
+  {m:"m-wave", say:"Hi, I'm <b>Cappy</b>! 👋 Let's make your med card together. It takes about two minutes, and everything stays on this phone.", body:()=>`<div class="wz-big"><img src="img/welcome.webp" alt=""></div>`, next:"Let's go!"},
+  {m:"m-clipboard", say:"First things first: who's this card for?", body:()=>{ const p=state.profile; return `
+    <div class="field"><label for="wz-name">Full name</label><input id="wz-name" data-p="name" value="${esc(p.name)}" autocomplete="name" placeholder="Your name"></div>
+    <div class="grid2"><div class="field"><label for="wz-dob">Date of birth</label><input id="wz-dob" type="date" data-p="dob" value="${esc(p.dob)}"></div>
+    <div class="field"><label for="wz-blood">Blood type</label><select id="wz-blood" data-p="bloodType">${BLOOD.map(b=>`<option value="${b}" ${p.bloodType===b?"selected":""}>${b||"Not sure"}</option>`).join("")}</select></div></div>
+    <div class="field"><label for="wz-country">Country</label><select id="wz-country" data-country>${Object.entries(CC).map(([id,c])=>`<option value="${id}" ${p.country===id?"selected":""}>${c.f} ${c.n}</option>`).join("")}</select></div>
+    <label class="toggle"><input type="checkbox" data-p="organDonor" ${p.organDonor?"checked":""}> I'm an organ donor ${ic("donor",20)}</label>`; }},
+  {m:"m-camera", say:"Say cheese! 📸 A photo helps paramedics know the card is yours. Totally optional.", body:()=>`
+    <div class="wz-photo"><label class="avatar big">${PHOTOS["profile:face"]?`<img src="${PHOTOS["profile:face"]}" alt="Your photo">`:`<span>${ic("camera",36)}<br>Tap to add</span>`}<input type="file" accept="image/*" data-pfp hidden></label>
+    ${PHOTOS["profile:face"]?`<button class="link-btn" data-act="rmpfp">Remove photo</button>`:""}</div>`, next:()=>PHOTOS["profile:face"]?"Looks great!":"Skip for now"},
+  {m:"m-point", say:"This one's important! ⚠️ Any allergies to meds, foods or anything else? Tap how bad the reaction is. Responders look here first.", body:()=>allergyEditor()},
+  {m:"m-thumbs", say:"Now your meds 💊 Just the name and when you take them. You can add details later.", body:()=>`
+    ${activeMeds().length ? `<div class="wz-meds">${activeMeds().map(m=>`<div class="wz-med" style="--mc:${esc(m.color)}"><span><b>${esc(m.name)}</b>${m.dose?" · "+esc(m.dose):""}${m.times.length?" · "+m.times.map(k=>(TIMES.find(t=>t.k===k)||{}).l).join(", "):""}</span><button class="link-btn" data-act="wzrmmed" data-id="${esc(m.id)}">Remove</button></div>`).join("")}</div>`:""}
+    <div class="wz-add">
+      <div class="grid2"><div class="field"><label for="wz-mname">Medication</label><input id="wz-mname" placeholder="e.g. Lisinopril" autocomplete="off"></div>
+      <div class="field"><label for="wz-mdose">Dose</label><input id="wz-mdose" placeholder="e.g. 10 mg" autocomplete="off"></div></div>
+      <div class="timepick">${TIMES.map(t=>`<label class="tchip"><input type="checkbox" name="wzt" value="${t.k}"><span>${ic(t.i)}${t.l}</span></label>`).join("")}</div>
+      <button class="btn teal block" data-act="wzaddmed" style="margin-top:10px">＋ Add this med</button>
+    </div>`},
+  {m:"m-call", say:"Who should we call in an emergency? 📞 This shows right on your card.", body:()=>{ const c = state.profile.contacts[0]; return `
+    <div class="grid2"><div class="field"><label>Name</label><input data-c="0.name" value="${esc(c.name)}" placeholder="Sam Rivera"></div>
+    <div class="field"><label>Relationship</label><input data-c="0.relation" value="${esc(c.relation)}" placeholder="Spouse, Mom…"></div></div>
+    ${phoneField("contacts.0","Phone")}`; }, enter:()=>{ if(!state.profile.contacts.length) state.profile.contacts.push({name:"",relation:"",phone:"",cc:state.profile.country}); }},
+  {m:"m-point", say:"Pro tip: put me on your home screen! I'll work offline and your info stays safe. 🔒", body:()=> isInstalled() ? `<p class="wz-done-note">✅ You're already using the home screen app. Nice!</p>` : `
+    <ol class="wz-steps">${isIOS() ? `<li>Tap <b>Share</b> ⬆️ at the bottom of Safari</li><li>Scroll and tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li>` : `<li>Tap the browser menu <b>⋮</b></li><li>Tap <b>Install app</b> or <b>Add to Home screen</b></li>`}</ol>
+    ${deferredInstall?`<button class="btn teal block" data-act="install">Install now</button>`:""}
+    <p class="muted" style="font-size:13.5px">On iPhone, the home screen app has its own storage. If you add it after this, save a backup in More and restore it there.</p>`},
+  {m:"m-celebrate", say:"You did it! 🎉 Your med card is ready.", body:()=>`<div class="scene" style="margin-top:4px"><div class="flip cs-${esc(state.profile.cardStyle||"blue")}">${frontHTML()}${backHTML(6)}</div></div>
+    <p class="muted" style="text-align:center;font-size:14px">Check off doses on the <b>Today</b> tab, and add doctors and pharmacies in <b>About Me → Care team</b>.</p>`, next:"See my card"}
+];
+function openWizard(){ wizStep = 0; const w = $("#wizard"); w.hidden = false; document.body.style.overflow = "hidden"; renderWizard(); }
+function closeWizard(done){
+  const p = state.profile;
+  p.contacts = p.contacts.filter(c=>c.name||c.phone);
+  try{ localStorage.setItem(WIZ_KEY, "1"); if(done) localStorage.setItem(INSTALL_KEY, todayKey()); }catch(e){}
+  save(); const w = $("#wizard"); w.hidden = true; w.innerHTML = ""; document.body.style.overflow = "";
+  showTab("card");
+  if(done) setTimeout(()=>{ const f=$("#flip"); if(f){ f.classList.add("shine"); setTimeout(()=>f.classList.remove("shine"),900); } }, 100);
+}
+function renderWizard(anim){
+  const s = WIZ[wizStep]; if(s.enter) s.enter();
+  const last = wizStep===WIZ.length-1;
+  const nextLabel = typeof s.next==="function" ? s.next() : (s.next || "Next");
+  const w = $("#wizard");
+  w.innerHTML = `<div class="wz-inner">
+    <div class="wz-top"><div class="dots" aria-label="Step ${wizStep+1} of ${WIZ.length}">${WIZ.map((_,i)=>`<span class="${i<wizStep?"done":i===wizStep?"on":""}"></span>`).join("")}</div>
+      ${last?"":`<button class="link-btn wz-skip" data-act="wzclose">Finish later</button>`}</div>
+    <div class="wz-step ${anim||""}">
+      <div class="wz-cappy"><img src="img/${s.m}.webp" alt="Cappy the pill mascot"><div class="bubble">${s.say}</div></div>
+      <div class="wz-body">${s.body()}</div>
+    </div>
+    <div class="wz-nav">${wizStep>0&&!last?`<button class="btn soft" data-act="wzback">Back</button>`:"<span></span>"}<button class="btn ${last?"coral":"teal"}" data-act="${last?"wzfinish":"wznext"}">${nextLabel}${last?"":" →"}</button></div>
+  </div>`;
+  if(last && !anim) {}
+}
+function wizAddMed(){
+  const n = ($("#wz-mname")||{}).value||""; if(!n.trim()){ $("#wz-mname").focus(); toast("Type a med name first"); return; }
+  const times = [...document.querySelectorAll('#wizard input[name="wzt"]:checked')].map(x=>x.value);
+  state.meds.push({id:uid(), name:n.trim(), dose:(($("#wz-mdose")||{}).value||"").trim(), freq:times.includes("asneeded")?"As needed":"", times, reason:"", prescriber:"", start:"", color:COLORS[state.meds.length%COLORS.length], active:true, pillsLeft:"", perDay:"", countDate:"", days:[], clock:{}, prescriberId:"", pharmacyId:""});
+  save(); renderWizard(); toast("Added 💊"); const i = $("#wz-mname"); if(i) i.focus();
+}
+
 /* ===== keep data safe: install banner + persistent storage ===== */
 const INSTALL_KEY = "medcard.installDismissed";
 let deferredInstall = null, storageSafe = null;
@@ -784,6 +909,12 @@ function alertsHTML(){
   let out = installHTML();
   const low = lowMeds();
   if(low.length) out += `<div class="alert amber">${ic("bottle",26)}<div><b>Running low</b><br>${low.map(m=>{ const d=daysLeft(m), ph=pharmacyOf(m); return `<div class="low-row"><span>${esc(m.name)} — ${d<=0?"out now":d===1?"1 day left":d+" days left"}</span>${ph&&ph.phone?`<a class="mini-call" href="${esc(telHref(ph))}">📞 Call ${esc(ph.name||"pharmacy")}</a>`:""}</div>`; }).join("")}<div class="muted" style="font-size:13px;margin-top:4px">After you refill, update the pill count on the med.</div></div></div>`;
+  const snooze = (()=>{ try{ return localStorage.getItem("medcard.backupSnooze"); }catch(e){ return null; } })();
+  const since = state.lastBackup ? daysSince(todayKey(new Date(state.lastBackup))) : (state.reviewed ? daysSince(todayKey(new Date(state.reviewed))) : 0);
+  if((state.profile.name || state.meds.length) && since >= (state.lastBackup ? 30 : 7) && !(snooze && daysSince(snooze) < 7)){
+    out += `<div class="alert amber">${ic("backup",24)}<div style="flex:1"><b>Time for a backup</b><br><span style="font-size:14px">${state.lastBackup ? "Your last backup was "+since+" days ago." : "You haven't saved a backup yet."} If you lose or replace your phone, a backup brings everything back.</span>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn small amber" data-act="export">Save backup</button><button class="btn small soft" data-act="backuplater">Later</button></div></div></div>`;
+  }
   if(state.reviewed && daysSince(todayKey(new Date(state.reviewed))) >= 90 && state.meds.length){
     out += `<div class="alert violet">${ic("calendar",22)}<div><b>Is your list still right?</b><br><span style="font-size:14px">It's been a few months since you checked. Any new meds, stopped meds or new allergies?</span>
       <div class="row" style="margin-top:8px"><button class="btn small teal" data-act="reviewed">Yes, it's right</button><button class="btn small soft" data-go="meds">Review meds</button></div></div></div>`;
@@ -801,7 +932,7 @@ function scheduleFor(date){
     if(!takesOn(m, wd)){ off.push(m); return; }
     const t = m.times.filter(x=>x!=="asneeded");
     if(t.length) t.forEach(k=>out[k] && out[k].push(m));
-    else if(m.times.includes("asneeded")) prn.push(m);
+    else if(m.times.includes("asneeded") || isPRNText(m.freq)) prn.push(m);
     else out.anytime.push(m);
   });
   SLOTS.forEach(s=>out[s.k].sort((a,b)=>(a.clock[s.k]||"99").localeCompare(b.clock[s.k]||"99")));
@@ -1018,6 +1149,7 @@ function chipField(key, label, ph, mint){
   </div>`;
 }
 let meTab = "info";
+function refreshMe(){ if(wizOpen()) renderWizard(); else renderMe(); }
 function renderMe(){
   const p = state.profile;
   const head = `<div class="mascot-head"><img src="img/${meTab==="care"?"m-call":"m-clipboard"}.webp" alt=""><div><h2>About me</h2>
@@ -1039,8 +1171,7 @@ function renderMe(){
     </div>
 
     <div class="panel" style="--c:var(--c-red)"><h3>${ic("allergy")}Allergies</h3>
-      ${chipField("allergies","Drug, food, or other allergies","e.g. Penicillin – hives")}
-      <label class="toggle"><input type="checkbox" data-p="noAllergies" ${p.noAllergies?"checked":""}> I have no known allergies</label>
+      ${allergyEditor()}
     </div>
 
     <div class="panel" style="--c:var(--c-violet)"><h3>${ic("clipboard")}Health conditions</h3>
@@ -1092,11 +1223,17 @@ function renderMore(){
     </div>
 
     <div class="panel" style="--c:var(--c-amber)"><h3>${ic("backup")}Backup</h3>
-      <p class="muted" style="margin:0 0 10px;font-size:14px">Your info lives only in this browser. Save a backup file in case you get a new phone or clear your browser.</p>
+      <p class="muted" style="margin:0 0 6px;font-size:14px">Your info lives only in this browser. Save a backup file in case you get a new phone or clear your browser. On iPhone, choose <b>Save to Files</b>.</p>
+      <p style="margin:0 0 10px;font-size:14px;font-weight:700">${state.lastBackup ? "✅ Last backup: "+(daysSince(todayKey(new Date(state.lastBackup)))===0?"today":daysSince(todayKey(new Date(state.lastBackup)))+" days ago") : "⚠️ No backup saved yet"}</p>
       <div class="actions" style="margin:0">
         <button class="btn amber" data-act="export">${ic("backup")}Save backup</button>
         <button class="btn soft" data-act="import">Restore</button>
       </div>
+    </div>
+
+    <div class="panel" style="--c:var(--c-coral)"><h3>${ic("heart")}Setup guide</h3>
+      <p class="muted" style="margin:0 0 10px;font-size:14px">Walk through the basics again with Cappy.</p>
+      <button class="btn coral block" data-act="wizard">Start setup guide</button>
     </div>
 
     <div class="panel" style="--c:var(--c-teal)"><h3>${ic("lock")}Privacy</h3>
@@ -1187,6 +1324,12 @@ function openMedModal(id){
     const r = e.target.closest("[data-rmphoto]"); if(!r) return;
     pending[r.dataset.rmphoto] = ""; paintSlot(r.dataset.rmphoto);
   });
+  form.addEventListener("input", e=>{
+    if(e.target.name==="freq" && isPRNText(e.target.value)){
+      const boxes = [...form.querySelectorAll('input[name="times"]')];
+      if(!boxes.some(x=>x.checked)){ const a = boxes.find(x=>x.value==="asneeded"); if(a){ a.checked = true; toast("Marked as needed 👍"); } }
+    }
+  });
   form.addEventListener("change", e=>{
     if(e.target.name==="times"){ const c = form.querySelector(`.clock[data-slot="${e.target.value}"]`); if(c) c.hidden = !e.target.checked; }
   });
@@ -1231,7 +1374,7 @@ function openER(){
     <div class="er-banner"><span style="display:flex;align-items:center;gap:8px"><img src="img/i-ambulance.webp" alt="" style="width:34px;height:auto">MEDICAL INFO</span><button data-act="closeer">Close</button></div>
     <div class="er-id">${PHOTOS["profile:face"]?`<img src="${PHOTOS["profile:face"]}" alt="Photo of ${esc(p.name)}">`:""}<h1>${esc(p.name || "Name not set")}</h1></div>
     <div class="meta">${[p.dob?"DOB "+fmtDate(p.dob):"", a!==""?"Age "+a:"", p.bloodType?"Blood type "+p.bloodType:"", p.organDonor?"Organ donor":""].filter(Boolean).map(esc).join(" · ")}</div>
-    <div class="er-box er-allergy"><h4>⚠️ Allergies</h4>${esc(allergyText())}</div>
+    <div class="er-box er-allergy"><h4>⚠️ Allergies</h4>${p.allergies.length ? `<ul class="er-al">${p.allergies.map(a=>`<li><b>${esc(a.name)}</b>${a.sev?` <span class="sevtag s-${a.sev}">${esc(a.sev)}</span>`:""}${a.reaction?`<br><span>Reaction: ${esc(a.reaction)}</span>`:""}</li>`).join("")}</ul>` : esc(allergyText())}</div>
     ${p.conditions.length?`<div class="er-box er-plain"><h4>Conditions</h4><ul>${p.conditions.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></div>`:""}
     ${meds.some(m=>photo(m,"pill")||photo(m,"label")) ? `<div class="er-box er-plain"><h4>What my meds look like</h4><div class="gallery">${meds.flatMap(m=>["pill","label"].filter(k=>photo(m,k)).map(k=>`<button class="gal" data-view="${esc(m.id)}:${k}" data-cap="${esc(m.name)}: ${k==="pill"?"pill":"bottle label"}"><img src="${photo(m,k)}" alt=""><span>${esc(m.name)}${k==="label"?" (label)":""}</span></button>`)).join("")}</div></div>`:""}
     <div class="er-box er-plain"><h4>Medications (${meds.length})</h4>${meds.length?`<ul>${meds.map(m=>`<li><b>${esc(m.name)}</b>${medLine(m)?" — "+esc(medLine(m)):""}${!everyDay(m)?" · "+esc(daysText(m)):""}${m.reason?` <span class="muted">(${esc(m.reason)})</span>`:""}</li>`).join("")}</ul>`:"None listed"}</div>
@@ -1344,11 +1487,21 @@ async function copyShare(){
 async function nativeShare(){
   try{ await navigator.share({title:"My Med Card", text: summaryText(shareSel)}); }catch(e){}
 }
-function doExport(){
-  const blob = new Blob([JSON.stringify(Object.assign({}, state, {photos: PHOTOS}))], {type:"application/json"});
+async function doExport(){
+  const name = "med-card-backup-" + todayKey() + ".json";
+  const json = JSON.stringify(Object.assign({}, state, {photos: PHOTOS}));
+  try{
+    const file = new File([json], name, {type:"application/json"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:"My Med Card backup"});
+      state.lastBackup = new Date().toISOString(); save(); toast("Backup saved 💾"); render(currentTab); return;
+    }
+  }catch(e){ if(e && e.name==="AbortError") return; }
+  state.lastBackup = new Date().toISOString(); save(); setTimeout(()=>render(currentTab), 50);
+  const blob = new Blob([json], {type:"application/json"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "med-card-backup-" + new Date().toISOString().slice(0,10) + ".json";
+  a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
   toast("Backup saved 💾");
@@ -1380,9 +1533,9 @@ function setPath(obj, path, val){
 function addChip(key){
   const inp = document.getElementById("chip-"+key); if(!inp) return;
   const v = inp.value.trim(); if(!v) return;
-  state.profile[key].push(v);
-  if(key==="allergies") state.profile.noAllergies = false;
-  save(); renderMe();
+  if(key==="allergies"){ state.profile.allergies.push({name:v, reaction:"", sev:""}); state.profile.noAllergies = false; }
+  else state.profile[key].push(v);
+  save(); refreshMe();
   const again = document.getElementById("chip-"+key); if(again) again.focus();
 }
 
@@ -1410,7 +1563,9 @@ document.addEventListener("click", e=>{
     });
   }
   else if(act==="addchip") addChip(b.dataset.key);
-  else if(act==="rmchip"){ state.profile[b.dataset.key].splice(+b.dataset.i,1); save(); renderMe(); }
+  else if(act==="rmchip"){ state.profile[b.dataset.key].splice(+b.dataset.i,1); save(); refreshMe(); }
+  else if(act==="rmal"){ state.profile.allergies.splice(+b.dataset.i,1); save(); refreshMe(); }
+  else if(act==="alsev"){ const a = state.profile.allergies[+b.dataset.i]; if(a){ a.sev = a.sev===b.dataset.s ? "" : b.dataset.s; save(); refreshMe(); } }
   else if(act==="addcontact"){ state.profile.contacts.push({name:"",relation:"",phone:"",cc:state.profile.country}); save(); renderMe(); }
   else if(act==="rmcontact"){ state.profile.contacts.splice(+b.dataset.i,1); save(); renderMe(); }
   else if(act==="theme"){ const t=b.dataset.t; try{ localStorage.setItem(THEME_KEY,t); }catch(_){} applyTheme(t); renderMore(); }
@@ -1428,6 +1583,14 @@ document.addEventListener("click", e=>{
   else if(act==="install"){ if(deferredInstall){ deferredInstall.prompt(); deferredInstall.userChoice.finally(()=>{ deferredInstall=null; renderCard(); }); } }
   else if(act==="installlater"){ try{ localStorage.setItem(INSTALL_KEY, todayKey()); }catch(_){} renderCard(); toast("We'll remind you in a week"); }
   else if(act==="closeviewer") closeViewer();
+  else if(act==="wizard") openWizard();
+  else if(act==="wznext"){ if(wizStep===4 && ($("#wz-mname")||{}).value) wizAddMed(); wizStep = Math.min(WIZ.length-1, wizStep+1); renderWizard("fwd"); $("#wizard").scrollTop = 0; if(wizStep===WIZ.length-1) confetti(); }
+  else if(act==="wzback"){ wizStep = Math.max(0, wizStep-1); renderWizard("back"); $("#wizard").scrollTop = 0; }
+  else if(act==="wzclose") closeWizard(false);
+  else if(act==="wzfinish") closeWizard(true);
+  else if(act==="wzaddmed") wizAddMed();
+  else if(act==="wzrmmed"){ state.meds = state.meds.filter(m=>m.id!==b.dataset.id); save(); renderWizard(); }
+  else if(act==="backuplater"){ try{ localStorage.setItem("medcard.backupSnooze", todayKey()); }catch(_){} renderCard(); }
   else if(act==="er") openER();
   else if(act==="dose"){
     const day = b.dataset.day || todayKey(); state.log[day] = state.log[day] || {};
@@ -1443,7 +1606,7 @@ document.addEventListener("click", e=>{
   else if(act==="monthnav"){ let {y,mo} = monthView; mo += +b.dataset.d; if(mo<0){mo=11;y--;} if(mo>11){mo=0;y++;} openMonth(y,mo); }
   else if(act==="pickday"){ closeModal(); viewDay = b.dataset.k===todayKey() ? null : b.dataset.k; lastRing = 0; showTab("today"); }
   else if(act==="cardstyle"){ state.profile.cardStyle = b.dataset.s; save(); renderCard(); const f=$("#flip"); if(f){ f.classList.add("shine"); setTimeout(()=>f.classList.remove("shine"),900); } }
-  else if(act==="rmpfp"){ setPhoto("profile:face",""); renderMe(); }
+  else if(act==="rmpfp"){ setPhoto("profile:face",""); refreshMe(); }
   else if(act==="prn"){
     const day = b.dataset.day || todayKey(); state.log[day] = state.log[day] || {};
     const k = b.dataset.id+"@prn"; const n = Math.max(0, (+state.log[day][k]||0) + (+b.dataset.d));
@@ -1469,8 +1632,10 @@ document.addEventListener("click", e=>{
 });
 
 document.addEventListener("keydown", e=>{
+  if(e.key==="Escape" && wizOpen()) return;
   if(e.key==="Escape"){ if(!$("#viewer").hidden) closeViewer(); else if(!$("#er").hidden) closeER(); else closeModal(); }
   if(e.key==="Enter" && e.target.dataset && e.target.dataset.chip){ e.preventDefault(); addChip(e.target.dataset.chip); }
+  if(e.key==="Enter" && (e.target.id==="wz-mname"||e.target.id==="wz-mdose")){ e.preventDefault(); wizAddMed(); }
   if((e.key==="Enter"||e.key===" ") && e.target.dataset && e.target.dataset.edit){ e.preventDefault(); openMedModal(e.target.dataset.edit); }
 });
 
@@ -1489,7 +1654,7 @@ function onField(e){
   } else if(t.dataset.country!==undefined && t.tagName==="SELECT"){
     const old = state.profile.country; state.profile.country = t.value;
     [...state.profile.doctors, ...state.profile.pharmacies, state.profile.insurance, ...state.profile.contacts].forEach(o=>{ if((o.cc===old || !CC[o.cc]) && !o.phone) o.cc = t.value; });
-    save(); if(e.type==="change") renderMe();
+    save(); if(e.type==="change") refreshMe();
   } else if(t.dataset.cc){
     const o = holder(t.dataset.cc); if(!o) return;
     o.cc = t.value; o.phone = String(o.phone||"").slice(0, CC[o.cc].len);
@@ -1500,6 +1665,8 @@ function onField(e){
     o.phone = cleanDigits(o.cc, t.value);
     if(e.type==="input"){ const f = fmtLocal(o.cc, o.phone); if(t.value!==f) t.value = f; }
     saveSoon();
+  } else if(t.dataset.al!==undefined){
+    const a = state.profile.allergies[+t.dataset.al]; if(a){ a.reaction = t.value; saveSoon(); }
   } else if(t.dataset.c){
     const [i,k] = t.dataset.c.split(".");
     if(state.profile.contacts[+i]){ state.profile.contacts[+i][k] = t.value; saveSoon(); }
@@ -1507,7 +1674,7 @@ function onField(e){
 }
 document.addEventListener("change", async e=>{
   if(e.target.dataset && e.target.dataset.pfp!==undefined && e.target.files && e.target.files[0]){
-    try{ await setPhoto("profile:face", await shrinkImage(e.target.files[0], 600)); renderMe(); toast("Photo added 📸"); }catch(err){ toast(err.message); }
+    try{ await setPhoto("profile:face", await shrinkImage(e.target.files[0], 600)); refreshMe(); toast("Photo added 📸"); }catch(err){ toast(err.message); }
   }
 });
 document.addEventListener("input", onField);
@@ -1522,6 +1689,7 @@ loadPhotos().then(()=>{ if(Object.keys(PHOTOS).length) render(currentTab); });
 applyTheme(getTheme());
 try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme(getTheme())); }catch(_){}
 showTab("card");
+try{ if(!localStorage.getItem(WIZ_KEY) && !state.profile.name && !state.meds.length) setTimeout(openWizard, isInstalled()?1100:800); }catch(e){}
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
