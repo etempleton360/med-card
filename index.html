@@ -121,7 +121,7 @@ h2{font-size:22px;margin:10px 0 4px}
 
 .field{margin-bottom:12px}
 .field label{display:block;font-size:13px;font-weight:700;margin-bottom:5px;color:var(--label)}
-input[type=text],input[type=tel],input[type=date],input:not([type]),select,textarea{
+input[type=text],input[type=tel],input[type=date],input[type=number],input[type=time],input:not([type]),select,textarea{
   width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);outline:none;font-size:16px
 }
 input:focus,select:focus,textarea:focus{border-color:var(--pink);box-shadow:0 0 0 3px var(--focus)}
@@ -272,6 +272,10 @@ details.past summary{cursor:pointer;font-weight:800;color:var(--muted);margin:14
 .dose.taken .when{color:var(--c-teal);font-weight:700}
 .clocks{display:grid;gap:8px;margin-top:10px}.clock{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}.clock[hidden]{display:none}.clock input{width:auto;padding:8px}.clock .ic{width:20px;height:20px;margin-right:4px}
 .clk{color:var(--c-violet);font-weight:800}
+.alert-mascot{width:52px;height:auto;flex:none}
+.photo-tip{display:flex;align-items:center;gap:10px;font-size:13px;margin:8px 0 0}.photo-tip img{width:44px;height:auto;flex:none}
+.streak .ic{vertical-align:-3px}
+.all-done img{width:70px!important}
 .thumb{width:46px;height:46px;border-radius:12px;object-fit:cover;flex:none;border:2px solid var(--mc);cursor:zoom-in}
 .dose-thumb{width:38px;height:38px;border-radius:10px;object-fit:cover;flex:none}
 .label-chip{margin-top:8px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:zoom-in}
@@ -545,11 +549,11 @@ function toast(msg){
 /* ===== card faces (shared by screen + print) ===== */
 function frontHTML(){
   const p = state.profile, a = age(p.dob), c = p.contacts[0];
-  const meta = [p.dob ? "DOB "+fmtDate(p.dob) : "", a!=="" ? "Age "+a : "", p.organDonor ? "Organ donor 💚" : ""].filter(Boolean).join(" · ");
+  const meta = [p.dob ? "DOB "+fmtDate(p.dob) : "", a!=="" ? "Age "+a : "", p.organDonor ? "Organ donor" : ""].filter(Boolean).join(" · ");
   return `<div class="face front">
     <div class="c-top"><span class="c-label">${ic("heart")}MEDICAL INFO</span>${p.bloodType && p.bloodType!=="Unknown" ? `<span class="badge red">${ic("blood",12)} ${esc(p.bloodType)}</span>`:""}</div>
     <div class="c-name">${esc(p.name || "Your Name")}</div>
-    <div class="c-meta">${esc(meta || "Add your birthday in About Me")}</div>
+    <div class="c-meta">${esc(meta || "Add your birthday in About Me")}${p.organDonor?" "+ic("donor",14):""}</div>
     <div class="c-allergy">${ic("allergy",13)} <b>Allergies:</b> ${esc(allergyText())}</div>
     ${p.conditions.length ? `<div class="c-line"><b>Conditions:</b> ${esc(p.conditions.join(", "))}</div>`:""}
     ${c ? `<div class="c-line"><b>Emergency:</b> ${esc(c.name)}${c.relation?" ("+esc(c.relation)+")":""} ${esc(fmtFull(c))}</div>`:""}
@@ -593,7 +597,7 @@ function renderCard(){
     <div class="scene"><div class="flip" id="flip" tabindex="0" role="button" aria-label="Flip card">${frontHTML()}${backHTML(6)}</div></div>
     <p class="hint">↻ Tap to flip</p>
     <div class="actions">
-      <button class="btn red wide" data-act="er">${ic("phone")}Emergency view</button>
+      <button class="btn red wide" data-act="er">${ic("ambulance")}Emergency view</button>
       <button class="btn teal" data-act="print">${ic("printer")}Print card</button>
       <button class="btn soft" data-act="share">${ic("share")}Copy &amp; text</button>
     </div>
@@ -674,7 +678,7 @@ function installHTML(){
     : isIOS()
       ? `<span class="how">Tap <b>Share</b> <span aria-hidden="true">⬆️</span> at the bottom of Safari, then <b>Add to Home Screen</b>.</span>`
       : `<span class="how">In your browser menu <b>⋮</b>, tap <b>Install app</b> or <b>Add to Home screen</b>.</span>`;
-  return `<div class="alert install">${ic("lock",22)}<div style="flex:1"><b>${hasData ? "Keep your info safe: add this to your home screen" : "Add My Med Card to your home screen"}</b>
+  return `<div class="alert install"><img class="alert-mascot" src="img/m-point.webp" alt=""><div style="flex:1"><b>${hasData ? "Keep your info safe: add this to your home screen" : "Add My Med Card to your home screen"}</b>
     <div style="font-size:14px;margin:2px 0 8px">${hasData ? "On iPhone, websites you don't open for a week can have their saved info erased. The home screen app keeps it safe, works offline and opens like a real app." : "It opens like a real app, works offline, and keeps your info safe on this phone."}</div>
     <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">${how}<button class="btn small soft" data-act="installlater">Remind me later</button></div></div></div>`;
 }
@@ -691,7 +695,7 @@ window.addEventListener("appinstalled", ()=>{ deferredInstall = null; toast("Ins
 function alertsHTML(){
   let out = installHTML();
   const low = lowMeds();
-  if(low.length) out += `<div class="alert amber">${ic("pill",22)}<div><b>Running low</b><br>${low.map(m=>{ const d=daysLeft(m), ph=pharmacyOf(m); return `<div class="low-row"><span>${esc(m.name)} — ${d<=0?"out now":d===1?"1 day left":d+" days left"}</span>${ph&&ph.phone?`<a class="mini-call" href="${esc(telHref(ph))}">📞 Call ${esc(ph.name||"pharmacy")}</a>`:""}</div>`; }).join("")}<div class="muted" style="font-size:13px;margin-top:4px">After you refill, update the pill count on the med.</div></div></div>`;
+  if(low.length) out += `<div class="alert amber">${ic("bottle",26)}<div><b>Running low</b><br>${low.map(m=>{ const d=daysLeft(m), ph=pharmacyOf(m); return `<div class="low-row"><span>${esc(m.name)} — ${d<=0?"out now":d===1?"1 day left":d+" days left"}</span>${ph&&ph.phone?`<a class="mini-call" href="${esc(telHref(ph))}">📞 Call ${esc(ph.name||"pharmacy")}</a>`:""}</div>`; }).join("")}<div class="muted" style="font-size:13px;margin-top:4px">After you refill, update the pill count on the med.</div></div></div>`;
   if(state.reviewed && daysSince(todayKey(new Date(state.reviewed))) >= 90 && state.meds.length){
     out += `<div class="alert violet">${ic("calendar",22)}<div><b>Is your list still right?</b><br><span style="font-size:14px">It's been a few months since you checked. Any new meds, stopped meds or new allergies?</span>
       <div class="row" style="margin-top:8px"><button class="btn small teal" data-act="reviewed">Yes, it's right</button><button class="btn small soft" data-go="meds">Review meds</button></div></div></div>`;
@@ -747,9 +751,9 @@ function renderToday(){
   $("#tab-today").innerHTML = `
     <h2>Today</h2><p class="sub">${esc(nice)}</p>
     ${total ? `<div class="panel" style="--c:var(--c-violet)">
-      <div class="prog-top"><b>${done} of ${total} taken</b><span class="streak">${st ? "🔥 "+st+"-day streak" : "Start a streak today"}</span></div>
+      <div class="prog-top"><b>${done} of ${total} taken</b><span class="streak">${st ? ic("flame",18)+" "+st+"-day streak" : "Start a streak today"}</span></div>
       <div class="prog"><span style="width:${pct}%"></span></div>
-      ${done===total ? `<div class="all-done"><img src="img/m-thumbs.webp" alt=""><b>All done for today! 🎉</b></div>`:""}
+      ${done===total ? `<div class="all-done"><img src="img/m-celebrate.webp" alt=""><b>All done for today! 🎉</b></div>`:""}
     </div>`:""}
     ${!total && !sched.prn.length ? `<div class="empty"><img class="hero" src="img/m-sleep.webp" alt="" style="max-width:170px"><b>Nothing scheduled today.</b><br>Enjoy the day off!</div>`:""}
     ${SLOTS.filter(s=>sched.out[s.k].length).map(s=>`<div class="slot"><h3>${ic(s.i,22)}${s.l}</h3>
@@ -779,7 +783,7 @@ function medItem(m){
       ${(()=>{ const d = m.active ? daysLeft(m) : null; if(d===null) return ""; const cls = d<=3?"refill red":d<=7?"refill amber":"refill"; return `<div class="${cls}">${d<=0?"Out of pills: time to refill":"About "+d+" day"+(d===1?"":"s")+" left ("+pillsNow(m)+" pills)"}</div>`; })()}
       ${(times.length||!everyDay(m)) ? `<div class="tags">${!everyDay(m)?`<span class="tag t-days">${ic("calendar")}${esc(daysText(m))}</span>`:""}${times.map(t=>`<span class="tag t-${t.k}">${ic(t.i)}${t.l}${m.clock[t.k]?" · "+esc(fmtClock(m.clock[t.k])):""}</span>`).join("")}</div>`:""}
       ${careRow(m)}
-      ${photo(m,"label") ? `<button class="label-chip" data-view="${esc(m.id)}:label" data-cap="${esc(m.name)}: bottle label">📷 View bottle label</button>`:""}
+      ${photo(m,"label") ? `<button class="label-chip" data-view="${esc(m.id)}:label" data-cap="${esc(m.name)}: bottle label">${ic("bottle",16)} View bottle label</button>`:""}
     </div>
   </div>`;
 }
@@ -856,7 +860,7 @@ function chipField(key, label, ph, mint){
 let meTab = "info";
 function renderMe(){
   const p = state.profile;
-  const head = `<div class="mascot-head"><img src="img/m-clipboard.webp" alt=""><div><h2>About me</h2>
+  const head = `<div class="mascot-head"><img src="img/${meTab==="care"?"m-call":"m-clipboard"}.webp" alt=""><div><h2>About me</h2>
     <p class="sub">Everything saves automatically, only on this device.</p></div></div>
     <div class="seg subtabs" role="tablist"><button role="tab" data-act="metab" data-t="info" class="${meTab==="info"?"on":""}" aria-selected="${meTab==="info"}">My info</button><button role="tab" data-act="metab" data-t="care" class="${meTab==="care"?"on":""}" aria-selected="${meTab==="care"}">${ic("team",20)} Care team</button></div>`;
   if(meTab==="care"){ $("#tab-me").innerHTML = head + careTeamHTML(); return; }
@@ -869,7 +873,7 @@ function renderMe(){
         <div class="field"><label for="f-blood">Blood type</label><select id="f-blood" data-p="bloodType">${BLOOD.map(b=>`<option value="${b}" ${p.bloodType===b?"selected":""}>${b||"—"}</option>`).join("")}</select></div>
       </div>
       <div class="field"><label for="f-country">Home country <span class="muted" style="font-weight:400">(sets the default phone code)</span></label><select id="f-country" data-country>${Object.entries(CC).map(([id,c])=>`<option value="${id}" ${p.country===id?"selected":""}>${c.f} ${c.n} (+${c.c})</option>`).join("")}</select></div>
-      <label class="toggle"><input type="checkbox" data-p="organDonor" ${p.organDonor?"checked":""}> I'm an organ donor 💚</label>
+      <label class="toggle"><input type="checkbox" data-p="organDonor" ${p.organDonor?"checked":""}> I'm an organ donor ${ic("donor",20)}</label>
     </div>
 
     <div class="panel" style="--c:var(--c-red)"><h3>${ic("allergy")}Allergies</h3>
@@ -877,7 +881,7 @@ function renderMe(){
       <label class="toggle"><input type="checkbox" data-p="noAllergies" ${p.noAllergies?"checked":""}> I have no known allergies</label>
     </div>
 
-    <div class="panel" style="--c:var(--c-violet)"><h3>${ic("pill")}Health conditions</h3>
+    <div class="panel" style="--c:var(--c-violet)"><h3>${ic("clipboard")}Health conditions</h3>
       ${chipField("conditions","Conditions doctors should know about","e.g. Asthma", true)}
     </div>
 
@@ -895,7 +899,7 @@ function renderMe(){
 
     <button class="btn soft block" data-act="metab" data-t="care" style="margin-bottom:14px">${ic("team")}Doctors, pharmacies &amp; insurance →</button>
 
-    <div class="panel" style="--c:var(--c-coral)"><h3>📝 Other notes</h3>
+    <div class="panel" style="--c:var(--c-coral)"><h3>${ic("notepad")}Other notes</h3>
       <div class="field" style="margin:0"><textarea data-p="notes" placeholder="Pacemaker, implants, language, special instructions…">${esc(p.notes)}</textarea></div>
     </div>
 
@@ -985,11 +989,11 @@ function openMedModal(id){
       </div>
       <p class="muted" style="font-size:13px;margin:-4px 0 12px">Optional. We'll count down and warn you a week before you run out. Update the count when you refill.</p>
       <div class="field"><label>Photos <span class="muted" style="font-weight:400">(optional, saved only on this phone)</span></label>
-        <div class="pslots">${[["pill","📷 Pill"],["label","🏷️ Bottle label"]].map(([k,l])=>`<div class="pslot" data-slot="${k}">
+        <div class="pslots">${[["pill",ic("camera",30)+"<br>Pill"],["label",ic("bottle",30)+"<br>Bottle label"]].map(([k,l])=>`<div class="pslot" data-slot="${k}">
           <label class="pbox">${photo(m,k)?`<img src="${photo(m,k)}" alt="">`:`<span>${l}<br><small>Tap to add</small></span>`}<input type="file" accept="image/*" data-photo="${k}" hidden></label>
           ${photo(m,k)?`<button type="button" class="link-btn" data-rmphoto="${k}">Remove</button>`:""}
         </div>`).join("")}</div>
-        <p class="muted" style="font-size:13px;margin:6px 0 0">The label has your Rx number, which the pharmacy asks for when you call to refill.</p>
+        <p class="muted photo-tip"><img src="img/m-camera.webp" alt="">The label has your Rx number, which the pharmacy asks for when you call to refill.</p>
       </div>
       <label class="toggle"><input type="checkbox" name="active" ${m.active?"checked":""}> I'm currently taking this</label>
       <div class="sheet-actions">
@@ -1005,7 +1009,7 @@ function openMedModal(id){
     const slot = form.querySelector(`.pslot[data-slot="${k}"]`); if(!slot) return;
     const src = k in pending ? pending[k] : photo(m,k);
     const box = slot.querySelector(".pbox"), inp = box.querySelector("input");
-    box.innerHTML = src ? `<img src="${src}" alt="">` : `<span>${k==="pill"?"📷 Pill":"🏷️ Bottle label"}<br><small>Tap to add</small></span>`;
+    box.innerHTML = src ? `<img src="${src}" alt="">` : `<span>${k==="pill"?ic("camera",30)+"<br>Pill":ic("bottle",30)+"<br>Bottle label"}<br><small>Tap to add</small></span>`;
     box.appendChild(inp);
     let rm = slot.querySelector("[data-rmphoto]");
     if(src && !rm){ rm = document.createElement("button"); rm.type="button"; rm.className="link-btn"; rm.dataset.rmphoto=k; rm.textContent="Remove"; slot.appendChild(rm); }
@@ -1062,7 +1066,7 @@ function openER(){
   const p = state.profile, meds = activeMeds(), a = age(p.dob);
   const er = $("#er");
   er.innerHTML = `<div class="er-inner">
-    <div class="er-banner"><span>🚑 MEDICAL INFO</span><button data-act="closeer">Close</button></div>
+    <div class="er-banner"><span style="display:flex;align-items:center;gap:8px"><img src="img/i-ambulance.webp" alt="" style="width:34px;height:auto">MEDICAL INFO</span><button data-act="closeer">Close</button></div>
     <h1>${esc(p.name || "Name not set")}</h1>
     <div class="meta">${[p.dob?"DOB "+fmtDate(p.dob):"", a!==""?"Age "+a:"", p.bloodType?"Blood type "+p.bloodType:"", p.organDonor?"Organ donor":""].filter(Boolean).map(esc).join(" · ")}</div>
     <div class="er-box er-allergy"><h4>⚠️ Allergies</h4>${esc(allergyText())}</div>
@@ -1076,7 +1080,7 @@ function openER(){
       ${p.insurance.plan?`<div class="call"><span><b>Insurance</b> ${esc(p.insurance.plan)}<br>${esc(fmtFull(p.insurance))}</span>${p.insurance.phone?`<a href="${esc(telHref(p.insurance))}">📞 Call</a>`:""}</div>`:""}
     </div>`:""}
     ${p.notes?`<div class="er-box er-plain"><h4>Notes</h4>${esc(p.notes).replace(/\n/g,"<br>")}</div>`:""}
-    ${qrSVG() ? `<div class="er-box er-plain qr-box"><h4>Scan for my full info</h4><div class="qr">${qrSVG()}</div><p class="muted" style="font-size:14px;margin:6px 0 0">Any phone camera can read this. The info is inside the code itself, nothing goes online.</p></div>`:""}
+    ${qrSVG() ? `<div class="er-box er-plain qr-box"><h4 style="display:flex;align-items:center;justify-content:center;gap:6px">${ic("qr",20)}Scan for my full info</h4><div class="qr">${qrSVG()}</div><p class="muted" style="font-size:14px;margin:6px 0 0">Any phone camera can read this. The info is inside the code itself, nothing goes online.</p></div>`:""}
     <p class="muted" style="text-align:center;font-size:14px">${esc(updatedText())}</p>
   </div>`;
   er.hidden = false; document.body.style.overflow = "hidden";
@@ -1157,7 +1161,7 @@ function openShare(preset){
     <div class="field"><label for="shareText">Preview</label><textarea id="shareText" readonly rows="9" style="font-size:14px;min-height:170px">${esc(text)}</textarea></div>
     <div class="sheet-actions">
       <button class="btn teal" data-act="copytext">${ic("share")}Copy</button>
-      <a class="btn coral" id="smsLink" href="${esc(smsHref(text))}" style="text-align:center;text-decoration:none">${ic("phone")}Text it</a>
+      <a class="btn coral" id="smsLink" href="${esc(smsHref(text))}" style="text-align:center;text-decoration:none">${ic("chat")}Text it</a>
     </div>
     ${navigator.share ? `<button class="btn soft block" data-act="nativeshare" style="margin-top:10px">More ways to share…</button>`:""}
     <p class="small-print">“Text it” opens your messaging app with this already typed in. Pick who to send it to.</p>
